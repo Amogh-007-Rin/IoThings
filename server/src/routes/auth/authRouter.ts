@@ -238,7 +238,7 @@ export const authRouter = new Elysia({ prefix: "/auth" })
 
         setSessionCookie(session, token);
 
-        return redirect(config.webUrl);
+        return redirect(`${config.webUrl}/dashboard`);
       } catch (error) {
         console.error("OAuth login failed:", error);
         return redirect(`${config.webUrl}/login?error=oauth_failed`);

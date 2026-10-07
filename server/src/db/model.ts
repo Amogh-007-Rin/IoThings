@@ -1,6 +1,8 @@
 import mongoose, { Schema } from "mongoose";
 import { OAuthAccount, User } from "../types/types";
 
+
+// DB Schema For OauthAccount
 const oauthAccountSchema = new Schema<OAuthAccount>(
   {
     provider: {
@@ -13,6 +15,7 @@ const oauthAccountSchema = new Schema<OAuthAccount>(
   { _id: false },
 );
 
+// DB Schema For User
 const userSchema = new Schema<User>({
   name: { type: String, required: true, trim: true },
   email: {
@@ -29,6 +32,8 @@ const userSchema = new Schema<User>({
   providers: { type: [oauthAccountSchema], default: [] },
 }, { timestamps: true });
 
+
+// Place and index of the UserSchema
 userSchema.index(
   { "providers.provider": 1, "providers.providerAccountId": 1 },
   { unique: true, sparse: true },
