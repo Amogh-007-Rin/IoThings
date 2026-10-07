@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react"
 import { useAuth } from "@/hooks/use-auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import { AuthLayout } from "@/features/auth/components/AuthLayout"
 import { OAuthButtons } from "@/features/auth/components/OAuthButtons"
@@ -45,7 +46,7 @@ export function SignupPage() {
     setIsSubmitting(true)
     try {
       await signup(name.trim(), email.trim(), password)
-      await navigate("/")
+      await navigate("/dashboard")
     } catch (unknown) {
       setError(getApiErrorMessage(unknown, "Unable to create account."))
     } finally {
@@ -65,7 +66,7 @@ export function SignupPage() {
             id="name"
             type="text"
             autoComplete="name"
-            placeholder="Ada Lovelace"
+            placeholder="yourname"
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -83,9 +84,8 @@ export function SignupPage() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 8 characters"
             value={password}

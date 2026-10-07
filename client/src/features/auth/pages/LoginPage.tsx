@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react"
 import { useAuth } from "@/hooks/use-auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import { AuthLayout } from "@/features/auth/components/AuthLayout"
 import { OAuthButtons } from "@/features/auth/components/OAuthButtons"
@@ -52,7 +53,7 @@ export function LoginPage() {
     setIsSubmitting(true)
     try {
       await login(email.trim(), password)
-      await navigate("/")
+      await navigate("/dashboard")
     } catch (unknown) {
       setError(getApiErrorMessage(unknown, "Unable to sign in."))
     } finally {
@@ -87,9 +88,8 @@ export function LoginPage() {
               Forgot password?
             </Link>
           </div>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="current-password"
             placeholder="••••••••"
             value={password}

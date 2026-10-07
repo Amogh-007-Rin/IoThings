@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react"
 import { useAuth } from "@/hooks/use-auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import { AuthLayout } from "@/features/auth/components/AuthLayout"
 import { getApiErrorMessage, getPasswordError } from "@/utils/validation"
@@ -39,7 +40,7 @@ export function ResetPasswordPage() {
     setIsSubmitting(true)
     try {
       await resetPassword(token.trim(), password)
-      await navigate("/")
+      await navigate("/dashboard")
     } catch (unknown) {
       setError(getApiErrorMessage(unknown, "Unable to reset password."))
     } finally {
@@ -66,9 +67,8 @@ export function ResetPasswordPage() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="password">New password</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 8 characters"
             value={password}
@@ -77,9 +77,8 @@ export function ResetPasswordPage() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-password">Confirm password</Label>
-          <Input
+          <PasswordInput
             id="confirm-password"
-            type="password"
             autoComplete="new-password"
             placeholder="Repeat your new password"
             value={confirmPassword}
