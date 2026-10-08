@@ -1,4 +1,26 @@
-# React + TypeScript + Vite
+# Client desktop application
+
+## Build a native executable
+
+The build command detects the operating system it is run on and asks Tauri for
+the appropriate native bundles. From this directory, run:
+
+```bash
+bun run desktop:build
+```
+
+On Linux this produces the native executable at
+`src-tauri/target/release/app`, plus `.deb` and `.rpm` installers in
+`src-tauri/target/release/bundle/`. On macOS the same command creates a `.dmg`;
+on Windows it creates `.msi` and NSIS installers. No OS flag is needed.
+
+For desktop development, use:
+
+```bash
+bun run desktop:dev
+```
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
