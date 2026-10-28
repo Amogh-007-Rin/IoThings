@@ -5,6 +5,7 @@ import { config } from "./lib/config";
 import { authRouter } from "./routes/auth/authRouter";
 
 async function startServer(): Promise<void> {
+  
   // Awaiting For Database Connection
   await connectDB();
 
