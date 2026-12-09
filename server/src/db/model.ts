@@ -1,6 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { OAuthAccount, User } from "../types/types";
-
+import { OAuthAccount, UserCollection } from "../types/types";
 
 // DB Schema For OauthAccount
 const oauthAccountSchema = new Schema<OAuthAccount>(
@@ -16,22 +15,24 @@ const oauthAccountSchema = new Schema<OAuthAccount>(
 );
 
 // DB Schema For User
-const userSchema = new Schema<User>({
-  name: { type: String, required: true, trim: true },
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true,
+const userSchema = new Schema<UserCollection>(
+  {
+    name: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: { type: String, select: false },
+    avatarUrl: { type: String },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
+    providers: { type: [oauthAccountSchema], default: [] },
   },
-  password: { type: String, select: false },
-  avatarUrl: { type: String },
-  passwordResetTokenHash: { type: String, select: false },
-  passwordResetExpires: { type: Date, select: false },
-  providers: { type: [oauthAccountSchema], default: [] },
-}, { timestamps: true });
-
+  { timestamps: true },
+);
 
 // Place and index of the UserSchema
 userSchema.index(
@@ -39,4 +40,4 @@ userSchema.index(
   { unique: true, sparse: true },
 );
 
-export const UserModel = mongoose.model<User>("User", userSchema);
+export const UserModel = mongoose.model<UserCollection>("User", userSchema);

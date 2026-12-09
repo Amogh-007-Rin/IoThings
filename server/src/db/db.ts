@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { config } from "../lib/config";
 
-
+// Function to connet to Database
 export const connectDB = async () => {
   try {
     await mongoose.connect(config.connectionString);
