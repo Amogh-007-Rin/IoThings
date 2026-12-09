@@ -9,111 +9,105 @@ import { Label } from "@/components/ui/label"
 import { AuthLayout } from "@/features/auth/components/AuthLayout"
 import { OAuthButtons } from "@/features/auth/components/OAuthButtons"
 import {
-  getApiErrorMessage,
-  getNameError,
-  getPasswordError,
-  isValidEmail,
+    getApiErrorMessage,
+    getNameError,
+    getPasswordError,
+    isValidEmail,
 } from "@/utils/validation"
 
 export function SignupPage() {
-  const { signup } = useAuth()
-  const navigate = useNavigate()
-  const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+    const { signup } = useAuth()
+    const navigate = useNavigate()
+    const [name, setName] = useState("")
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
+    const [error, setError] = useState<string | null>(null)
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setError(null)
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        setError(null)
 
-    const nameError = getNameError(name)
-    if (nameError) {
-      setError(nameError)
-      return
-    }
-    if (!isValidEmail(email)) {
-      setError("Enter a valid email address.")
-      return
-    }
-    const passwordError = getPasswordError(password)
-    if (passwordError) {
-      setError(passwordError)
-      return
+        const nameError = getNameError(name)
+        if (nameError) {
+            setError(nameError)
+            return
+        }
+        if (!isValidEmail(email)) {
+            setError("Enter a valid email address.")
+            return
+        }
+        const passwordError = getPasswordError(password)
+        if (passwordError) {
+            setError(passwordError)
+            return
+        }
+
+        setIsSubmitting(true)
+        try {
+            await signup(name.trim(), email.trim(), password)
+            await navigate("/dashboard")
+        } catch (unknown) {
+            setError(getApiErrorMessage(unknown, "Unable to create account."))
+        } finally {
+            setIsSubmitting(false)
+        }
     }
 
-    setIsSubmitting(true)
-    try {
-      await signup(name.trim(), email.trim(), password)
-      await navigate("/dashboard")
-    } catch (unknown) {
-      setError(getApiErrorMessage(unknown, "Unable to create account."))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <AuthLayout
-      title="Sign up"
-      description="Create an account to get started."
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="name">Name</Label>
-          <Input
-            id="name"
-            type="text"
-            autoComplete="name"
-            placeholder="yourname"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
-          <PasswordInput
-            id="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" />
-              Creating account...
-            </>
-          ) : (
-            "Sign up"
-          )}
-        </Button>
-        <OAuthButtons />
-        <p className="text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            className="text-foreground underline underline-offset-4"
-          >
-            Sign in
-          </Link>
-        </p>
-      </form>
-    </AuthLayout>
-  )
+    return (
+        <AuthLayout title="Sign up" description="Create an account to get started.">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="name">Name</Label>
+                    <Input
+                        id="name"
+                        type="text"
+                        autoComplete="name"
+                        placeholder="yourname"
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                    />
+                </div>
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                    />
+                </div>
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <PasswordInput
+                        id="password"
+                        autoComplete="new-password"
+                        placeholder="At least 8 characters"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                    />
+                </div>
+                {error ? <p className="text-sm text-destructive">{error}</p> : null}
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? (
+                        <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            Creating account...
+                        </>
+                    ) : (
+                        "Sign up"
+                    )}
+                </Button>
+                <OAuthButtons />
+                <p className="text-sm text-muted-foreground">
+                    Already have an account?{" "}
+                    <Link to="/login" className="text-foreground underline underline-offset-4">
+                        Sign in
+                    </Link>
+                </p>
+            </form>
+        </AuthLayout>
+    )
 }

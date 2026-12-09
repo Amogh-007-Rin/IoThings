@@ -6,11 +6,11 @@ import { AuthProvider } from "./hooks/use-auth.tsx"
 import { ThemeProvider } from "./hooks/use-theme.tsx"
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ThemeProvider>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </ThemeProvider>
-  </StrictMode>,
+    <StrictMode>
+        <ThemeProvider>
+            <AuthProvider>
+                <App />
+            </AuthProvider>
+        </ThemeProvider>
+    </StrictMode>,
 )
