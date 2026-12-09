@@ -1,0 +1,71 @@
+// GENERAL SENSOR LIST
+01. Temperature/Humidity
+02. Water leak
+03. Door/Window
+04. Vibration
+05. Presence
+06. Activity
+07. Air quality
+08. Noise
+09. Smoke
+10. CO2
+11. Light (illumination)
+12. Water monitoring (more a Moen Flo on the waterline than a sensor on the floor)
+13. Energy monitoring
+14. Soil moisture
+15. Wind speed
+16. rainfall
+17. touch (button)
+18. light (dumb device lights)
+19. sleep sensor
+20. weight sensor (amazon shelf)
+21. vehicle detection
+22. gas leak
+23. mailbox sensor
+24. glass break
+25. pool temp/ph
+26. tilt/gyroscope
+
+// SENSORS LIST ACCORDING TO PARTICULAR CATEGORY
+
+01. Environmental & Climate Sensors
+
+• Temperature Sensors: Measure ambient heat for smart thermostats and HVAC control.
+• Humidity / Hygrometer Sensors: Measure relative water vapor and indoor moisture levels.
+• Air Quality Sensors (IAQ): Monitor particulate matter (dust, pollen), VOCs, and pollutants.
+• Light (Illumination) Sensors: Detect ambient light levels to automate blinds and indoor/outdoor lighting.
+• Carbon Dioxide (CO₂) & Carbon Monoxide (CO) Sensors: Monitor toxic or stale gas levels for health and safety.
+• Natural Gas / Propane Sensors: Detect dangerous gas leaks near boilers, cookers, or mains lines.
+
+
+02. Safety & Security Sensors
+
+• Smoke & Fire Detectors: Detect smoke particles and rapid temperature rises.
+• Glass Break Sensors: Use acoustic analysis to listen for the specific frequency of shattering windows.
+• Door / Window Contact (Magnetic) Sensors: Track whether entry points are open or closed.
+• Motion Sensors (PIR, Microwave, Dual-Tech): Detect movement via body heat or radar waves for security and lighting.
+• Presence / mmWave Sensors: Detect subtle or stationary human presence (even while sitting or sleeping) using millimeter-wave radar.
+• Vibration / Tilt Sensors: Detect tampering, forced entry, or mechanical movement on mailboxes, washing machines, or garage doors.
+• Video Doorbells & Cameras (with built-in optical/motion sensors): Screen visitors and detect doorstep movement.
+
+
+03. Water & Plumbing Sensors
+
+• Water Leak / Flood Sensors: Place on floors near washing machines, water heaters, and sinks to catch puddles.
+• Freeze Sensors: Warn when pipe temperatures drop low enough to risk bursting.
+• Inline Water Flow / Meter Sensors: Monitor continuous water flow rates to detect hidden pipe ruptures or high usage.
+• Pool / Hot Tub Sensors: Monitor water temperature and pH/chlorine levels.
+
+
+04. Energy & Utility Sensors
+
+• Whole-Home Energy Monitors: Clamp onto electrical breaker panels to track real-time power consumption and solar generation.
+• Smart Plugs / Appliance Power Sensors: Measure the electricity draw of individual plug-in devices.
+
+05. Activity, Lifestyle & Outdoor Sensors
+
+• Soil Moisture Sensors: Measure dirt hydration levels to trigger automated garden irrigation.
+• Weather Sensors (Rainfall, Wind Speed, Exterior Temp): Measure outdoor conditions to adjust smart sprinklers or storm warnings.
+• Touch / Button Sensors: Programmable physical switches or smart buttons to trigger multi-device scenes.
+• Sleep & Weight Sensors: Track bed occupancy, sleep metrics, or pantry inventory levels (e.g., smart shelves).
+• Wearable / Ultrasonic / RFID Positioning Sensors: Track indoor human activity and daily living patterns (often used in assisted-living smart homes).

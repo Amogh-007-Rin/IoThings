@@ -1,0 +1,1 @@
+https://stackoverflow.com/questions/40175338/mongodb-workaround-for-document-above-16mb-size
