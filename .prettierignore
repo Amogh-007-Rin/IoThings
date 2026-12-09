@@ -1,0 +1,7 @@
+node_modules
+dist
+src-tauri/target
+client/src-tauri/target
+server/target
+architecture
+docker/**/data
