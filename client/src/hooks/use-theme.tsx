@@ -24,14 +24,18 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "theme";
-const WAVE_DURATION_MS = 550;
-const WAVE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+const WAVE_DURATION_MS = 320;
+const WAVE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 function getInitialTheme(): Theme {
-    if (typeof window === "undefined") return "light";
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "light" || stored === "dark") return stored;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    if (typeof window === "undefined") return "dark";
+    try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored === "light" || stored === "dark") return stored;
+    } catch {
+        // Ignore storage errors in restricted contexts.
+    }
+    return "dark";
 }
 
 function prefersReducedMotion(): boolean {
@@ -49,12 +53,20 @@ function supportsViewTransitions(): boolean {
     );
 }
 
+function applyThemeToDom(theme: Theme) {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+        window.localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+        // Ignore storage errors in restricted contexts.
+    }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
     useEffect(() => {
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        window.localStorage.setItem(STORAGE_KEY, theme);
+        applyThemeToDom(theme);
     }, [theme]);
 
     const toggleTheme = useCallback(
@@ -62,6 +74,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             const next: Theme = theme === "dark" ? "light" : "dark";
 
             if (prefersReducedMotion() || !supportsViewTransitions()) {
+                applyThemeToDom(next);
                 setTheme(next);
                 return;
             }
@@ -73,26 +86,40 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 Math.max(y, window.innerHeight - y),
             );
 
+            const root = document.documentElement;
+            root.classList.add("theme-switching");
+
             const transition = document.startViewTransition(() => {
+                // Toggle `.dark` synchronously so ::view-transition-new captures the final palette
+                // in one pass rather than repainting again in a post-commit effect.
+                applyThemeToDom(next);
                 flushSync(() => {
                     setTheme(next);
                 });
             });
 
-            transition.ready.then(() => {
-                document.documentElement.animate(
-                    {
-                        clipPath: [
-                            `circle(0px at ${x}px ${y}px)`,
-                            `circle(${endRadius}px at ${x}px ${y}px)`,
-                        ],
-                    },
-                    {
-                        duration: WAVE_DURATION_MS,
-                        easing: WAVE_EASING,
-                        pseudoElement: "::view-transition-new(root)",
-                    },
-                );
+            transition.ready
+                .then(() => {
+                    root.animate(
+                        {
+                            clipPath: [
+                                `circle(0px at ${x}px ${y}px)`,
+                                `circle(${endRadius}px at ${x}px ${y}px)`,
+                            ],
+                        },
+                        {
+                            duration: WAVE_DURATION_MS,
+                            easing: WAVE_EASING,
+                            pseudoElement: "::view-transition-new(root)",
+                        },
+                    );
+                })
+                .catch(() => {
+                    // Fallback quietly if an overlapping transition aborts.
+                });
+
+            transition.finished.finally(() => {
+                root.classList.remove("theme-switching");
             });
         },
         [theme],

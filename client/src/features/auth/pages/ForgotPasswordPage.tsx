@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,18 +46,25 @@ export function ForgotPasswordPage() {
                 description="If an account exists, a reset link has been sent."
             >
                 <div className="flex flex-col gap-4">
+                    <Alert>
+                        <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" />
+                        <AlertDescription>
+                            Password reset instructions were dispatched for{" "}
+                            <span className="font-medium text-foreground">{email}</span>.
+                        </AlertDescription>
+                    </Alert>
                     {devToken ? (
                         <p className="text-sm text-muted-foreground">
                             Development reset link:{" "}
                             <Link
                                 to={`/reset-password?token=${devToken}`}
-                                className="text-foreground underline underline-offset-4"
+                                className="font-medium text-foreground underline underline-offset-4"
                             >
                                 Continue to reset password
                             </Link>
                         </p>
                     ) : null}
-                    <Button variant="outline" render={<Link to="/login" />}>
+                    <Button variant="outline" className="w-full" render={<Link to="/login" />}>
                         Back to sign in
                     </Button>
                 </div>
@@ -78,8 +86,13 @@ export function ForgotPasswordPage() {
                         onChange={(event) => setEmail(event.target.value)}
                     />
                 </div>
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                <Button type="submit" disabled={isSubmitting}>
+                {error ? (
+                    <Alert variant="destructive">
+                        <AlertCircle />
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? (
                         <>
                             <Loader2 className="size-3.5 animate-spin" />
@@ -89,9 +102,12 @@ export function ForgotPasswordPage() {
                         "Send reset link"
                     )}
                 </Button>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-center text-sm text-muted-foreground">
                     Remembered it?{" "}
-                    <Link to="/login" className="text-foreground underline underline-offset-4">
+                    <Link
+                        to="/login"
+                        className="font-medium text-foreground underline underline-offset-4"
+                    >
                         Sign in
                     </Link>
                 </p>

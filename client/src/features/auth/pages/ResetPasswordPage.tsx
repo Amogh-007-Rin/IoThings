@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -82,8 +83,13 @@ export function ResetPasswordPage() {
                         onChange={(event) => setConfirmPassword(event.target.value)}
                     />
                 </div>
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                <Button type="submit" disabled={isSubmitting}>
+                {error ? (
+                    <Alert variant="destructive">
+                        <AlertCircle />
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? (
                         <>
                             <Loader2 className="size-3.5 animate-spin" />
@@ -93,8 +99,11 @@ export function ResetPasswordPage() {
                         "Reset password"
                     )}
                 </Button>
-                <p className="text-sm text-muted-foreground">
-                    <Link to="/login" className="text-foreground underline underline-offset-4">
+                <p className="text-center text-sm text-muted-foreground">
+                    <Link
+                        to="/login"
+                        className="font-medium text-foreground underline underline-offset-4"
+                    >
                         Back to sign in
                     </Link>
                 </p>

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -55,7 +56,7 @@ export function SignupPage() {
     };
 
     return (
-        <AuthLayout title="Sign up" description="Create an account to get started.">
+        <AuthLayout title="Sign up" description="Create an account to access the console.">
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="name">Name</Label>
@@ -63,7 +64,7 @@ export function SignupPage() {
                         id="name"
                         type="text"
                         autoComplete="name"
-                        placeholder="yourname"
+                        placeholder="Alex Mercer"
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                     />
@@ -89,8 +90,13 @@ export function SignupPage() {
                         onChange={(event) => setPassword(event.target.value)}
                     />
                 </div>
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                <Button type="submit" disabled={isSubmitting}>
+                {error ? (
+                    <Alert variant="destructive">
+                        <AlertCircle />
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? (
                         <>
                             <Loader2 className="size-3.5 animate-spin" />
@@ -101,9 +107,12 @@ export function SignupPage() {
                     )}
                 </Button>
                 <OAuthButtons />
-                <p className="text-sm text-muted-foreground">
+                <p className="text-center text-sm text-muted-foreground">
                     Already have an account?{" "}
-                    <Link to="/login" className="text-foreground underline underline-offset-4">
+                    <Link
+                        to="/login"
+                        className="font-medium text-foreground underline underline-offset-4"
+                    >
                         Sign in
                     </Link>
                 </p>

@@ -1,39 +1,44 @@
 import { useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme, type ThemeToggleOrigin } from "@/hooks/use-theme";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function ThemeToggle() {
     const { theme, toggleTheme } = useTheme();
     const clickOrigin = useRef<ThemeToggleOrigin | null>(null);
     const isDark = theme === "dark";
 
-    const handleClick = (event: ReactMouseEvent<HTMLElement>) => {
+    const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
         // Keyboard toggles report (0, 0): fall back to the viewport center.
         clickOrigin.current =
             event.clientX === 0 && event.clientY === 0
                 ? null
                 : { x: event.clientX, y: event.clientY };
+        toggleTheme(clickOrigin.current ?? undefined);
     };
 
     return (
-        <div className="inline-flex items-center gap-2">
-            <Switch
-                id="theme-toggle"
-                checked={isDark}
-                onClick={handleClick}
-                onCheckedChange={() => toggleTheme(clickOrigin.current ?? undefined)}
-                aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-            />
-            <Label htmlFor="theme-toggle">
-                <span className="sr-only">Toggle theme</span>
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={handleClick}
+                        aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+                        className="rounded-full"
+                    />
+                }
+            >
                 {isDark ? (
-                    <Moon className="size-4" aria-hidden="true" />
-                ) : (
                     <Sun className="size-4" aria-hidden="true" />
+                ) : (
+                    <Moon className="size-4" aria-hidden="true" />
                 )}
-            </Label>
-        </div>
+            </TooltipTrigger>
+            <TooltipContent>{isDark ? "Light mode" : "Dark mode"}</TooltipContent>
+        </Tooltip>
     );
 }

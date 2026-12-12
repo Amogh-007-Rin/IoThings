@@ -11,15 +11,15 @@ export function Badge({
     return (
         <span
             className={cn(
-                "inline-flex items-center border px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase",
-                variant === "default" && "border-primary/20 bg-primary/10 text-primary",
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                variant === "default" && "border-primary/15 bg-primary/10 text-primary",
                 variant === "success" &&
-                    "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                    "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
                 variant === "warning" &&
-                    "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
                 variant === "critical" &&
-                    "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
-                variant === "outline" && "border-border bg-transparent text-muted-foreground",
+                    "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
+                variant === "outline" && "border-border bg-muted/40 text-muted-foreground",
                 className,
             )}
             {...props}

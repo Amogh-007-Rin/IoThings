@@ -112,9 +112,12 @@ export function useIoThings(hours = 24) {
     const [statusAnalytics, setStatusAnalytics] = useState<StatusAnalytics[]>([]);
     const [cluster, setCluster] = useState<ClusterMember[]>([]);
     const [socketState, setSocketState] = useState<"connecting" | "live" | "offline">("connecting");
+    const [isLoading, setIsLoading] = useState(true);
+    const [isClusterLoading, setIsClusterLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const loadCluster = useCallback(async () => {
+    const loadCluster = useCallback(async (silent = false) => {
+        if (!silent) setIsClusterLoading(true);
         try {
             const response = await apiRequest<{ members: ClusterMember[] }>(
                 "/api/v1/cluster/status",
@@ -122,48 +125,58 @@ export function useIoThings(hours = 24) {
             setCluster(response.members);
         } catch {
             setCluster([]);
+        } finally {
+            setIsClusterLoading(false);
         }
     }, []);
 
-    const loadData = useCallback(async () => {
-        try {
-            const range = `?hours=${hours}`;
-            const [
-                recent,
-                nextSummary,
-                nextHourly,
-                nextAlerts,
-                nextSensors,
-                nextEvents,
-                nextRooms,
-                nextStatuses,
-            ] = await Promise.all([
-                apiRequest<{ items: TelemetryRecord[] }>(`/api/v1/telemetry/${homeId}?limit=100`),
-                apiRequest<SummaryPoint[]>(`/api/v1/analytics/summary/${homeId}`),
-                apiRequest<HourlyPoint[]>(`/api/v1/analytics/hourly/${homeId}${range}`),
-                apiRequest<AlertRecord[]>(`/api/v1/alerts/${homeId}`),
-                apiRequest<SensorAnalytics[]>(`/api/v1/analytics/sensors/${homeId}${range}`),
-                apiRequest<EventAnalytics[]>(`/api/v1/analytics/events/${homeId}${range}`),
-                apiRequest<RoomAnalytics[]>(`/api/v1/analytics/rooms/${homeId}${range}`),
-                apiRequest<StatusAnalytics[]>(`/api/v1/analytics/status/${homeId}${range}`),
-            ]);
-            setTelemetry(recent.items);
-            setSummary(nextSummary);
-            setHourly(nextHourly);
-            setAlerts(nextAlerts);
-            setSensorAnalytics(nextSensors);
-            setEventAnalytics(nextEvents);
-            setRoomAnalytics(nextRooms);
-            setStatusAnalytics(nextStatuses);
-            setError(null);
-        } catch (requestError) {
-            setError(
-                requestError instanceof Error
-                    ? requestError.message
-                    : "Unable to reach the IoThings API",
-            );
-        }
-    }, [hours]);
+    const loadData = useCallback(
+        async (silent = false) => {
+            if (!silent) setIsLoading(true);
+            try {
+                const range = `?hours=${hours}`;
+                const [
+                    recent,
+                    nextSummary,
+                    nextHourly,
+                    nextAlerts,
+                    nextSensors,
+                    nextEvents,
+                    nextRooms,
+                    nextStatuses,
+                ] = await Promise.all([
+                    apiRequest<{ items: TelemetryRecord[] }>(
+                        `/api/v1/telemetry/${homeId}?limit=100`,
+                    ),
+                    apiRequest<SummaryPoint[]>(`/api/v1/analytics/summary/${homeId}`),
+                    apiRequest<HourlyPoint[]>(`/api/v1/analytics/hourly/${homeId}${range}`),
+                    apiRequest<AlertRecord[]>(`/api/v1/alerts/${homeId}`),
+                    apiRequest<SensorAnalytics[]>(`/api/v1/analytics/sensors/${homeId}${range}`),
+                    apiRequest<EventAnalytics[]>(`/api/v1/analytics/events/${homeId}${range}`),
+                    apiRequest<RoomAnalytics[]>(`/api/v1/analytics/rooms/${homeId}${range}`),
+                    apiRequest<StatusAnalytics[]>(`/api/v1/analytics/status/${homeId}${range}`),
+                ]);
+                setTelemetry(recent.items);
+                setSummary(nextSummary);
+                setHourly(nextHourly);
+                setAlerts(nextAlerts);
+                setSensorAnalytics(nextSensors);
+                setEventAnalytics(nextEvents);
+                setRoomAnalytics(nextRooms);
+                setStatusAnalytics(nextStatuses);
+                setError(null);
+            } catch (requestError) {
+                setError(
+                    requestError instanceof Error
+                        ? requestError.message
+                        : "Unable to reach the IoThings API",
+                );
+            } finally {
+                setIsLoading(false);
+            }
+        },
+        [hours],
+    );
 
     useEffect(() => {
         // The fetch is intentionally started when the hook mounts or the analysis window changes.
@@ -171,8 +184,8 @@ export function useIoThings(hours = 24) {
         void loadData();
         void loadCluster();
         const interval = window.setInterval(() => {
-            void loadData();
-            void loadCluster();
+            void loadData(true);
+            void loadCluster(true);
         }, 5000);
         return () => window.clearInterval(interval);
     }, [loadCluster, loadData]);
@@ -221,7 +234,9 @@ export function useIoThings(hours = 24) {
 
     const exportData = useCallback(async () => {
         const data = await apiRequest<Record<string, unknown>>(`/api/v1/gdpr/export/${homeId}`);
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify(data, null, 2)], {
+            type: "application/json",
+        });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url;
@@ -247,6 +262,10 @@ export function useIoThings(hours = 24) {
             0,
         );
 
+    const refresh = useCallback(async () => {
+        await Promise.all([loadData(true), loadCluster(true)]);
+    }, [loadCluster, loadData]);
+
     return {
         telemetry,
         alerts,
@@ -258,6 +277,8 @@ export function useIoThings(hours = 24) {
         statusAnalytics,
         cluster,
         socketState,
+        isLoading,
+        isClusterLoading,
         error,
         totalEvents,
         criticalAlerts,
@@ -267,7 +288,7 @@ export function useIoThings(hours = 24) {
         exportData,
         purgeData,
         getSensorTimeline,
-        refresh: loadData,
+        refresh,
     };
 }
 

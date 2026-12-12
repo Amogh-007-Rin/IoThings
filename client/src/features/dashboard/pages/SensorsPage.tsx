@@ -1,37 +1,82 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, Radio, Search, Thermometer } from "lucide-react";
-import {
-    Area,
-    AreaChart,
-    CartesianGrid,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
+import { Activity, AlertCircle, AlertTriangle, Radio, Search, Thermometer } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import type { MagicBentoItem } from "@/components/MagicBento";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { useIoThings, type SensorTimelinePoint } from "@/features/dashboard/hooks/useIoThings";
 import {
+    BentoChartSkeleton,
+    BentoHeader,
+    BentoMetric,
+    buildBentoSkeletonItems,
+    ChartFrame,
+    ChartTooltip,
+    DashboardBento,
     EmptyState,
+    formatDateTime,
     formatNumber,
-    Metric,
     PageIntro,
+    type BentoSkeletonSpec,
 } from "@/features/dashboard/components/dashboard-ui";
 
+const sensorsSkeletonSpecs: BentoSkeletonSpec[] = [
+    { id: "sk-sensor-count", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-events-per-sensor", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-critical-readings", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-climate-sensors", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-sensor-directory", colSpan: 2, rowSpan: 3, variant: "list", rows: 6 },
+    {
+        id: "sk-sensor-timeline",
+        colSpan: 2,
+        rowSpan: 3,
+        variant: "chart",
+        bars: 10,
+        showAction: true,
+    },
+    { id: "sk-sensor-table", colSpan: 4, rowSpan: 3, variant: "table", rows: 6, columns: 6 },
+];
+
 export default function SensorsPage() {
-    const { sensorAnalytics, getSensorTimeline, error } = useIoThings(168);
+    const { sensorAnalytics, getSensorTimeline, isLoading, error } = useIoThings(168);
     const [search, setSearch] = useState("");
     const [selectedDevice, setSelectedDevice] = useState("");
-    const [timeline, setTimeline] = useState<SensorTimelinePoint[]>([]);
+    const [timelineState, setTimelineState] = useState<{
+        deviceId: string;
+        data: SensorTimelinePoint[];
+    } | null>(null);
 
     const activeDeviceId = selectedDevice || sensorAnalytics[0]?.deviceId || "";
+    const isTimelineLoading = Boolean(activeDeviceId && timelineState?.deviceId !== activeDeviceId);
+    const timeline = timelineState?.deviceId === activeDeviceId ? timelineState.data : [];
 
     useEffect(() => {
         if (!activeDeviceId) return;
+        let cancelled = false;
         void getSensorTimeline(activeDeviceId)
-            .then(setTimeline)
-            .catch(() => setTimeline([]));
+            .then((data) => {
+                if (!cancelled) {
+                    setTimelineState({ deviceId: activeDeviceId, data });
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setTimelineState({ deviceId: activeDeviceId, data: [] });
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [activeDeviceId, getSensorTimeline]);
 
     const filteredSensors = useMemo(
@@ -43,6 +88,7 @@ export default function SensorsPage() {
             ),
         [search, sensorAnalytics],
     );
+
     const selected = sensorAnalytics.find((sensor) => sensor.deviceId === activeDeviceId);
     const timelineData = timeline.map((item) => ({
         ...item,
@@ -51,230 +97,392 @@ export default function SensorsPage() {
             hour: "2-digit",
         }),
     }));
+
     const totalCritical = sensorAnalytics.reduce((sum, sensor) => sum + sensor.criticalEvents, 0);
     const avgEvents = sensorAnalytics.length
         ? sensorAnalytics.reduce((sum, sensor) => sum + sensor.totalEvents, 0) /
           sensorAnalytics.length
         : 0;
 
-    return (
-        <div className="space-y-6">
-            <PageIntro
-                eyebrow="Sensor intelligence"
-                title="Every sensor, one view"
-                description="Compare device volume, reliability signals, environmental readings, and per-sensor timelines across the last seven days."
-                action={
-                    <div className="flex items-center gap-2 border bg-card px-3">
-                        <Search className="size-4 text-muted-foreground" />
-                        <input
-                            className="h-9 w-44 bg-transparent text-sm outline-none"
-                            placeholder="Search sensors"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                        />
-                    </div>
-                }
-            />
-            {error && (
-                <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-                    Sensor analytics unavailable: {error}
-                </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Metric
+    const bentoItems: MagicBentoItem[] = [
+        {
+            id: "metric-sensor-count",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Sensor count"
                     value={sensorAnalytics.length.toString()}
                     detail="Unique devices reporting"
                     icon={Radio}
+                    tone="success"
                 />
-                <Metric
+            ),
+        },
+        {
+            id: "metric-events-per-sensor",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Events per sensor"
                     value={formatNumber(avgEvents)}
                     detail="Seven-day average"
                     icon={Activity}
                 />
-                <Metric
+            ),
+        },
+        {
+            id: "metric-critical-readings",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Critical readings"
                     value={totalCritical.toLocaleString()}
                     detail="Across all sensors"
                     icon={AlertTriangle}
+                    tone={totalCritical > 0 ? "critical" : "default"}
                 />
-                <Metric
-                    label="Sensors with climate data"
+            ),
+        },
+        {
+            id: "metric-climate-sensors",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
+                    label="Climate sensors"
                     value={sensorAnalytics
                         .filter((sensor) => sensor.avgTemperature != null)
                         .length.toString()}
                     detail="Temperature-capable devices"
                     icon={Thermometer}
+                    tone="warning"
                 />
-            </div>
-            <div className="grid gap-6 xl:grid-cols-[0.75fr_1.25fr]">
-                <Card>
-                    <CardHeader className="border-b">
-                        <CardTitle>Sensor directory</CardTitle>
-                        <CardDescription>Select a device to inspect its timeline.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        {filteredSensors.length === 0 ? (
-                            <EmptyState message="No sensors match this search." />
-                        ) : (
-                            <div className="max-h-[34rem] divide-y overflow-auto">
-                                {filteredSensors.map((sensor) => (
-                                    <button
-                                        type="button"
-                                        key={sensor.deviceId}
-                                        onClick={() => setSelectedDevice(sensor.deviceId)}
-                                        className={`flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/40 ${selectedDevice === sensor.deviceId ? "bg-muted" : ""}`}
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold">
-                                                {sensor.deviceType}
-                                            </p>
-                                            <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
-                                                {sensor.deviceId}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {sensor.room}
-                                            </p>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="text-sm font-semibold">
-                                                {sensor.totalEvents.toLocaleString()}
-                                            </p>
-                                            <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
-                                                events
-                                            </p>
-                                            {sensor.criticalEvents > 0 && (
-                                                <Badge className="mt-1" variant="critical">
-                                                    {sensor.criticalEvents} critical
-                                                </Badge>
-                                            )}
-                                        </div>
-                                    </button>
-                                ))}
+            ),
+        },
+        {
+            id: "sensor-directory",
+            colSpan: 2,
+            rowSpan: 3,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader
+                        title="Sensor directory"
+                        description="Select a device to inspect its timeline."
+                        bordered
+                        action={<Badge variant="outline">{filteredSensors.length}</Badge>}
+                    />
+                    {filteredSensors.length === 0 ? (
+                        <EmptyState message="No sensors match this search." />
+                    ) : (
+                        <ScrollArea className="min-h-[260px] flex-1">
+                            <div className="divide-y pr-3">
+                                {filteredSensors.map((sensor) => {
+                                    const isActive = activeDeviceId === sensor.deviceId;
+                                    return (
+                                        <button
+                                            type="button"
+                                            key={sensor.deviceId}
+                                            onClick={() => setSelectedDevice(sensor.deviceId)}
+                                            className={`flex w-full items-center justify-between gap-3 border-l-2 px-3 py-3 text-left transition-colors hover:bg-muted/40 ${
+                                                isActive
+                                                    ? "border-l-primary bg-muted/50"
+                                                    : "border-l-transparent"
+                                            }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-medium">
+                                                    {sensor.deviceType}
+                                                </p>
+                                                <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                                                    {sensor.deviceId}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                    {sensor.room}
+                                                </p>
+                                            </div>
+                                            <div className="shrink-0 text-right">
+                                                <p className="font-mono text-sm font-semibold tabular-nums">
+                                                    {sensor.totalEvents.toLocaleString()}
+                                                </p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    events
+                                                </p>
+                                                {sensor.criticalEvents > 0 && (
+                                                    <Badge className="mt-1" variant="critical">
+                                                        {sensor.criticalEvents} critical
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
                             </div>
-                        )}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="border-b">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <CardTitle>{selected?.deviceType ?? "Sensor timeline"}</CardTitle>
-                                <CardDescription>
-                                    {selected
-                                        ? `${selected.deviceId} · ${selected.room}`
-                                        : "Select a sensor to begin"}
-                                </CardDescription>
-                            </div>
-                            {selected && (
+                        </ScrollArea>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "sensor-timeline",
+            colSpan: 2,
+            rowSpan: 3,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-4">
+                    <BentoHeader
+                        title={selected?.deviceType ?? "Sensor timeline"}
+                        description={
+                            selected
+                                ? `${selected.deviceId} · ${selected.room}`
+                                : "Select a sensor to begin"
+                        }
+                        action={
+                            selected ? (
                                 <Badge variant={selected.criticalEvents ? "warning" : "success"}>
                                     {selected.criticalEvents ? "Needs attention" : "Healthy"}
                                 </Badge>
-                            )}
+                            ) : undefined
+                        }
+                    />
+                    {selected && (
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                            <div className="rounded-lg border bg-muted/40 px-3 py-2">
+                                <p className="text-[11px] font-medium text-muted-foreground">
+                                    Events
+                                </p>
+                                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                                    {selected.totalEvents.toLocaleString()}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border bg-muted/40 px-3 py-2">
+                                <p className="text-[11px] font-medium text-muted-foreground">
+                                    Avg temp
+                                </p>
+                                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                                    {selected.avgTemperature == null
+                                        ? "—"
+                                        : `${formatNumber(selected.avgTemperature)}°C`}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border bg-muted/40 px-3 py-2">
+                                <p className="text-[11px] font-medium text-muted-foreground">
+                                    Humidity
+                                </p>
+                                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                                    {selected.avgHumidity == null
+                                        ? "—"
+                                        : `${formatNumber(selected.avgHumidity)}%`}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border bg-muted/40 px-3 py-2">
+                                <p className="text-[11px] font-medium text-muted-foreground">
+                                    Avg power
+                                </p>
+                                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                                    {selected.avgPowerWatts == null
+                                        ? "—"
+                                        : `${formatNumber(selected.avgPowerWatts)} W`}
+                                </p>
+                            </div>
                         </div>
-                    </CardHeader>
-                    <CardContent className="h-96 p-5">
-                        {timelineData.length === 0 ? (
-                            <EmptyState message="No timeline data for this sensor." />
-                        ) : (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={timelineData}>
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                                    <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                                    <Tooltip />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="events"
-                                        stroke="#2563eb"
-                                        fill="#2563eb"
-                                        fillOpacity={0.13}
-                                        name="Events"
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="critical"
-                                        stroke="#ef4444"
-                                        fill="#ef4444"
-                                        fillOpacity={0.14}
-                                        name="Critical"
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-            <Card>
-                <CardHeader className="border-b">
-                    <CardTitle>Sensor performance table</CardTitle>
-                    <CardDescription>
-                        Aggregated readings include only metrics emitted by each sensor type.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[920px] text-left text-sm">
-                            <thead className="bg-muted/50 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                                <tr>
-                                    <th className="px-5 py-3">Sensor</th>
-                                    <th className="px-5 py-3">Room</th>
-                                    <th className="px-5 py-3">Events</th>
-                                    <th className="px-5 py-3">Warnings</th>
-                                    <th className="px-5 py-3">Critical</th>
-                                    <th className="px-5 py-3">Avg temp</th>
-                                    <th className="px-5 py-3">Avg humidity</th>
-                                    <th className="px-5 py-3">Avg power</th>
-                                    <th className="px-5 py-3">Last seen</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {filteredSensors.map((sensor) => (
-                                    <tr className="hover:bg-muted/30" key={sensor.deviceId}>
-                                        <td className="px-5 py-3">
-                                            <p className="font-semibold">{sensor.deviceType}</p>
-                                            <p className="font-mono text-[11px] text-muted-foreground">
-                                                {sensor.deviceId}
-                                            </p>
-                                        </td>
-                                        <td className="px-5 py-3">{sensor.room}</td>
-                                        <td className="px-5 py-3">
-                                            {sensor.totalEvents.toLocaleString()}
-                                        </td>
-                                        <td className="px-5 py-3 text-amber-600">
-                                            {sensor.warningEvents.toLocaleString()}
-                                        </td>
-                                        <td className="px-5 py-3 text-red-600">
-                                            {sensor.criticalEvents.toLocaleString()}
-                                        </td>
-                                        <td className="px-5 py-3">
-                                            {sensor.avgTemperature == null
-                                                ? "—"
-                                                : `${formatNumber(sensor.avgTemperature)}°C`}
-                                        </td>
-                                        <td className="px-5 py-3">
-                                            {sensor.avgHumidity == null
-                                                ? "—"
-                                                : `${formatNumber(sensor.avgHumidity)}%`}
-                                        </td>
-                                        <td className="px-5 py-3">
-                                            {sensor.avgPowerWatts == null
-                                                ? "—"
-                                                : `${formatNumber(sensor.avgPowerWatts)} W`}
-                                        </td>
-                                        <td className="px-5 py-3 text-muted-foreground">
-                                            {sensor.lastSeen
-                                                ? new Date(sensor.lastSeen).toLocaleString("en-GB")
-                                                : "—"}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    )}
+                    {isTimelineLoading ? (
+                        <BentoChartSkeleton bars={10} />
+                    ) : timelineData.length === 0 ? (
+                        <EmptyState message="No timeline data for this sensor." />
+                    ) : (
+                        <ChartFrame className="min-h-[200px] flex-1">
+                            <AreaChart
+                                data={timelineData}
+                                margin={{ top: 8, right: 8, left: -14, bottom: 0 }}
+                            >
+                                <defs>
+                                    <linearGradient id="snEvents" x1="0" y1="0" x2="0" y2="1">
+                                        <stop
+                                            offset="5%"
+                                            stopColor="var(--chart-1)"
+                                            stopOpacity={0.28}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="var(--chart-1)"
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                    <linearGradient id="snCritical" x1="0" y1="0" x2="0" y2="1">
+                                        <stop
+                                            offset="5%"
+                                            stopColor="var(--chart-5)"
+                                            stopOpacity={0.3}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="var(--chart-5)"
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                    stroke="var(--border)"
+                                />
+                                <XAxis
+                                    dataKey="hour"
+                                    tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    allowDecimals={false}
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Area
+                                    type="monotone"
+                                    dataKey="events"
+                                    stroke="var(--chart-1)"
+                                    strokeWidth={2}
+                                    fill="url(#snEvents)"
+                                    name="Events"
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="critical"
+                                    stroke="var(--chart-5)"
+                                    strokeWidth={2}
+                                    fill="url(#snCritical)"
+                                    name="Critical"
+                                />
+                            </AreaChart>
+                        </ChartFrame>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "sensor-performance-table",
+            colSpan: 4,
+            rowSpan: 3,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader
+                        title="Sensor performance table"
+                        description="Aggregated readings include only metrics emitted by each sensor type. Click any row to inspect its timeline."
+                        bordered
+                    />
+                    {filteredSensors.length === 0 ? (
+                        <EmptyState message="No sensors match this filter." />
+                    ) : (
+                        <ScrollArea className="min-h-[240px] flex-1">
+                            <Table className="min-w-[920px]">
+                                <TableHeader className="bg-muted/40">
+                                    <TableRow>
+                                        <TableHead>Sensor</TableHead>
+                                        <TableHead>Room</TableHead>
+                                        <TableHead>Events</TableHead>
+                                        <TableHead>Warnings</TableHead>
+                                        <TableHead>Critical</TableHead>
+                                        <TableHead>Avg temp</TableHead>
+                                        <TableHead>Avg humidity</TableHead>
+                                        <TableHead>Avg power</TableHead>
+                                        <TableHead>Last seen</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {filteredSensors.map((sensor) => (
+                                        <TableRow
+                                            key={sensor.deviceId}
+                                            onClick={() => setSelectedDevice(sensor.deviceId)}
+                                            data-state={
+                                                activeDeviceId === sensor.deviceId
+                                                    ? "selected"
+                                                    : undefined
+                                            }
+                                            className="cursor-pointer"
+                                        >
+                                            <TableCell>
+                                                <p className="font-medium">{sensor.deviceType}</p>
+                                                <p className="font-mono text-xs text-muted-foreground">
+                                                    {sensor.deviceId}
+                                                </p>
+                                            </TableCell>
+                                            <TableCell>{sensor.room}</TableCell>
+                                            <TableCell className="font-mono tabular-nums">
+                                                {sensor.totalEvents.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-amber-600 tabular-nums dark:text-amber-400">
+                                                {sensor.warningEvents.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-red-600 tabular-nums dark:text-red-400">
+                                                {sensor.criticalEvents.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="font-mono tabular-nums">
+                                                {sensor.avgTemperature == null
+                                                    ? "—"
+                                                    : `${formatNumber(sensor.avgTemperature)}°C`}
+                                            </TableCell>
+                                            <TableCell className="font-mono tabular-nums">
+                                                {sensor.avgHumidity == null
+                                                    ? "—"
+                                                    : `${formatNumber(sensor.avgHumidity)}%`}
+                                            </TableCell>
+                                            <TableCell className="font-mono tabular-nums">
+                                                {sensor.avgPowerWatts == null
+                                                    ? "—"
+                                                    : `${formatNumber(sensor.avgPowerWatts)} W`}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-xs text-muted-foreground">
+                                                {formatDateTime(sensor.lastSeen)}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
+                    )}
+                </div>
+            ),
+        },
+    ];
+
+    return (
+        <div className="space-y-8">
+            <PageIntro
+                eyebrow="Sensor intelligence"
+                title="Every sensor, one view"
+                description="Compare device volume, reliability signals, environmental readings, and per-sensor timelines across the last seven days."
+                action={
+                    <div className="relative w-full sm:w-64">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            className="pl-9"
+                            placeholder="Filter by ID, type, or room"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            aria-label="Search sensors"
+                        />
                     </div>
-                </CardContent>
-            </Card>
+                }
+            />
+
+            {error && (
+                <Alert variant="destructive">
+                    <AlertCircle />
+                    <AlertTitle>Sensor analytics unavailable</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+
+            <DashboardBento
+                items={isLoading ? buildBentoSkeletonItems(sensorsSkeletonSpecs) : bentoItems}
+                columns={4}
+                rowHeight={155}
+            />
         </div>
     );
 }

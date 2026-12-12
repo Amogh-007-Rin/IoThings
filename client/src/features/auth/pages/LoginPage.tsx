@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -62,58 +63,64 @@ export function LoginPage() {
     };
 
     return (
-        <div className="flex w-full items-center justify-center">
-            <AuthLayout title="Sign in" description="Welcome back. Sign in to your account.">
-                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            autoComplete="email"
-                            placeholder="you@example.com"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                        />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between">
-                            <Label htmlFor="password">Password</Label>
-                            <Link
-                                to="/forgot-password"
-                                className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                            >
-                                Forgot password?
-                            </Link>
-                        </div>
-                        <PasswordInput
-                            id="password"
-                            autoComplete="current-password"
-                            placeholder="••••••••"
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                        />
-                    </div>
-                    {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                    <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? (
-                            <>
-                                <Loader2 className="size-3.5 animate-spin" />
-                                Signing in...
-                            </>
-                        ) : (
-                            "Sign in"
-                        )}
-                    </Button>
-                    <OAuthButtons />
-                    <p className="text-sm text-muted-foreground">
-                        Don&apos;t have an account?{" "}
-                        <Link to="/signup" className="text-foreground underline underline-offset-4">
-                            Sign up
+        <AuthLayout title="Sign in" description="Welcome back. Sign in to your account.">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                    />
+                </div>
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                        <Label htmlFor="password">Password</Label>
+                        <Link
+                            to="/forgot-password"
+                            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        >
+                            Forgot password?
                         </Link>
-                    </p>
-                </form>
-            </AuthLayout>
-        </div>
+                    </div>
+                    <PasswordInput
+                        id="password"
+                        autoComplete="current-password"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                    />
+                </div>
+                {error ? (
+                    <Alert variant="destructive">
+                        <AlertCircle />
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? (
+                        <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            Signing in...
+                        </>
+                    ) : (
+                        "Sign in"
+                    )}
+                </Button>
+                <OAuthButtons />
+                <p className="text-center text-sm text-muted-foreground">
+                    Don&apos;t have an account?{" "}
+                    <Link
+                        to="/signup"
+                        className="font-medium text-foreground underline underline-offset-4"
+                    >
+                        Sign up
+                    </Link>
+                </p>
+            </form>
+        </AuthLayout>
     );
 }

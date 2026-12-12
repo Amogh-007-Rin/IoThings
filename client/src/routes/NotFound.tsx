@@ -1,17 +1,18 @@
 import { Link } from "react-router";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
 
 export function NotFoundPage() {
     return (
-        <Card className="w-full max-w-md">
-            <CardHeader>
-                <CardTitle>Page not found</CardTitle>
-                <CardDescription>The page you are looking for does not exist.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Button render={<Link to="/" />}>Go home</Button>
-            </CardContent>
-        </Card>
+        <AuthLayout
+            title="404 · Page not found"
+            description="The route you requested does not exist or has been moved."
+        >
+            <Button variant="outline" className="w-full" render={<Link to="/" />}>
+                <ArrowLeft className="size-3.5" />
+                Return home
+            </Button>
+        </AuthLayout>
     );
 }

@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 
 function GoogleIcon({ className }: { className?: string }) {
     return (
@@ -58,15 +59,19 @@ export function OAuthButtons() {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-                <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                <span className="text-xs text-muted-foreground">Or continue with</span>
-                <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                <Separator className="flex-1" />
+                <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+                    Or continue with
+                </span>
+                <Separator className="flex-1" />
             </div>
             <div className="grid grid-cols-3 gap-2">
                 {providers.map(({ name, href, Icon }) => (
                     <Button
                         key={name}
                         variant="outline"
+                        size="sm"
+                        className="px-2"
                         render={
                             <a
                                 href={href}

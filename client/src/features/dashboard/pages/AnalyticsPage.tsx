@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
     Activity,
+    AlertCircle,
     AlertTriangle,
     Gauge,
     Layers3,
@@ -17,30 +18,87 @@ import {
     Legend,
     Pie,
     PieChart,
-    ResponsiveContainer,
     Tooltip,
     XAxis,
     YAxis,
 } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { MagicBentoItem } from "@/components/MagicBento";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { useIoThings } from "@/features/dashboard/hooks/useIoThings";
 import {
+    BentoHeader,
+    BentoMetric,
+    buildBentoSkeletonItems,
+    ChartFrame,
+    ChartTooltip,
+    DashboardBento,
     EmptyState,
+    formatDateTime,
     formatNumber,
-    Metric,
     PageIntro,
+    type BentoSkeletonSpec,
 } from "@/features/dashboard/components/dashboard-ui";
 
-const statusColors = { NORMAL: "#10b981", WARNING: "#f59e0b", CRITICAL: "#ef4444" };
+const analyticsSkeletonSpecs: BentoSkeletonSpec[] = [
+    { id: "sk-window-events", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-critical-rate", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-warning-rate", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-sensor-load", colSpan: 1, rowSpan: 1, variant: "metric" },
+    { id: "sk-time-series", colSpan: 3, rowSpan: 2, variant: "chart", bars: 12 },
+    { id: "sk-status-mix", colSpan: 1, rowSpan: 2, variant: "list", rows: 3 },
+    { id: "sk-sensor-ranking", colSpan: 2, rowSpan: 2, variant: "chart", bars: 7 },
+    { id: "sk-room-activity", colSpan: 2, rowSpan: 2, variant: "chart", bars: 6 },
+    { id: "sk-event-catalogue", colSpan: 4, rowSpan: 3, variant: "table", rows: 6, columns: 5 },
+    { id: "sk-note-dist", colSpan: 2, rowSpan: 1, variant: "summary" },
+    { id: "sk-note-drill", colSpan: 2, rowSpan: 1, variant: "summary" },
+];
+
+const statusColors = {
+    NORMAL: "var(--chart-2)",
+    WARNING: "var(--chart-3)",
+    CRITICAL: "var(--chart-5)",
+};
+
+const rangeLabels: Record<string, string> = {
+    "24": "Last 24 hours",
+    "72": "Last 3 days",
+    "168": "Last 7 days",
+};
 
 export default function AnalyticsPage() {
     const [range, setRange] = useState("24");
-    const { hourly, sensorAnalytics, eventAnalytics, roomAnalytics, statusAnalytics, error } =
-        useIoThings(Number(range));
+    const {
+        hourly,
+        sensorAnalytics,
+        eventAnalytics,
+        roomAnalytics,
+        statusAnalytics,
+        isLoading,
+        error,
+    } = useIoThings(Number(range));
+
     const total = statusAnalytics.reduce((sum, item) => sum + item.totalEvents, 0);
     const critical = statusAnalytics.find((item) => item.status === "CRITICAL")?.totalEvents ?? 0;
     const warnings = statusAnalytics.find((item) => item.status === "WARNING")?.totalEvents ?? 0;
     const averageSensorLoad = sensorAnalytics.length ? total / sensorAnalytics.length : 0;
+
     const chartData = useMemo(
         () =>
             hourly.map((point) => ({
@@ -54,297 +112,445 @@ export default function AnalyticsPage() {
         [hourly],
     );
 
-    return (
-        <div className="space-y-6">
-            <PageIntro
-                eyebrow="Analytics workbench"
-                title="Understand every signal"
-                description="Compare sensors, event types, rooms, status health, and time-series behaviour over a selectable analysis window."
-                action={
-                    <label className="flex items-center gap-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                        Window
-                        <select
-                            className="h-10 border bg-background px-3 text-xs font-semibold text-foreground outline-none"
-                            value={range}
-                            onChange={(event) => setRange(event.target.value)}
-                        >
-                            <option value="24">Last 24 hours</option>
-                            <option value="72">Last 3 days</option>
-                            <option value="168">Last 7 days</option>
-                        </select>
-                    </label>
-                }
-            />
-            {error && (
-                <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-                    Analytics API unavailable: {error}
-                </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Metric
+    const bentoItems: MagicBentoItem[] = [
+        {
+            id: "metric-window-events",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Window events"
                     value={total.toLocaleString()}
                     detail={`Last ${range} hours`}
                     icon={Activity}
                 />
-                <Metric
+            ),
+        },
+        {
+            id: "metric-critical-rate",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Critical rate"
                     value={`${total ? ((critical / total) * 100).toFixed(1) : "0.0"}%`}
                     detail={`${critical.toLocaleString()} critical events`}
                     icon={AlertTriangle}
+                    tone={critical > 0 ? "critical" : "default"}
                 />
-                <Metric
+            ),
+        },
+        {
+            id: "metric-warning-rate",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Warning rate"
                     value={`${total ? ((warnings / total) * 100).toFixed(1) : "0.0"}%`}
                     detail={`${warnings.toLocaleString()} warnings`}
                     icon={Gauge}
+                    tone={warnings > 0 ? "warning" : "default"}
                 />
-                <Metric
+            ),
+        },
+        {
+            id: "metric-sensor-load",
+            colSpan: 1,
+            rowSpan: 1,
+            content: (
+                <BentoMetric
                     label="Events per sensor"
                     value={formatNumber(averageSensorLoad)}
                     detail="Average sensor activity"
                     icon={Layers3}
                 />
-            </div>
-            <div className="grid gap-6 xl:grid-cols-[1.4fr_0.6fr]">
-                <Card>
-                    <CardHeader className="border-b">
-                        <CardTitle>Time-series analysis</CardTitle>
-                        <CardDescription>
-                            Hourly volume, critical readings, and average temperature.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-96 p-5">
-                        {chartData.length === 0 ? (
-                            <EmptyState message="No hourly data for this window." />
-                        ) : (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={chartData}>
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                                    <XAxis dataKey="hour" tick={{ fontSize: 11 }} />
-                                    <YAxis
-                                        yAxisId="left"
-                                        allowDecimals={false}
-                                        tick={{ fontSize: 11 }}
-                                    />
-                                    <YAxis
-                                        yAxisId="right"
-                                        orientation="right"
-                                        tick={{ fontSize: 11 }}
-                                    />
-                                    <Tooltip />
-                                    <Legend />
-                                    <Area
-                                        yAxisId="left"
-                                        type="monotone"
-                                        dataKey="events"
-                                        stroke="#2563eb"
-                                        fill="#2563eb"
-                                        fillOpacity={0.12}
-                                        name="Events"
-                                    />
-                                    <Area
-                                        yAxisId="left"
-                                        type="monotone"
-                                        dataKey="critical"
-                                        stroke="#ef4444"
-                                        fill="#ef4444"
-                                        fillOpacity={0.16}
-                                        name="Critical"
-                                    />
-                                    <Area
-                                        yAxisId="right"
-                                        type="monotone"
-                                        dataKey="temperature"
-                                        stroke="#f59e0b"
-                                        fill="#f59e0b"
-                                        fillOpacity={0.08}
-                                        name="Avg °C"
-                                        connectNulls
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        )}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="border-b">
-                        <CardTitle>Status mix</CardTitle>
-                        <CardDescription>Normal, warning, and critical readings.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-96 p-5">
-                        {statusAnalytics.length === 0 ? (
-                            <EmptyState message="No status data for this window." />
-                        ) : (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={statusAnalytics}
-                                        dataKey="totalEvents"
-                                        nameKey="status"
-                                        innerRadius={70}
-                                        outerRadius={110}
-                                        paddingAngle={3}
-                                    >
-                                        {statusAnalytics.map((item) => (
-                                            <Cell
-                                                key={item.status}
-                                                fill={statusColors[item.status]}
-                                            />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-            <div className="grid gap-6 xl:grid-cols-2">
-                <Card>
-                    <CardHeader className="border-b">
-                        <CardTitle>Sensor activity ranking</CardTitle>
-                        <CardDescription>
-                            Which sensors are generating the most events?
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-96 p-5">
-                        {sensorAnalytics.length === 0 ? (
-                            <EmptyState message="No sensor data for this window." />
-                        ) : (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart
-                                    data={sensorAnalytics.slice(0, 12)}
-                                    layout="vertical"
-                                    margin={{ left: 20, right: 12 }}
+            ),
+        },
+        {
+            id: "time-series",
+            colSpan: 3,
+            rowSpan: 2,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader
+                        title="Time-series analysis"
+                        description="Hourly volume, critical readings, and average temperature."
+                    />
+                    {chartData.length === 0 ? (
+                        <EmptyState message="No hourly data for this window." />
+                    ) : (
+                        <ChartFrame className="min-h-[210px] flex-1">
+                            <AreaChart
+                                data={chartData}
+                                margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+                            >
+                                <defs>
+                                    <linearGradient id="anEvents" x1="0" y1="0" x2="0" y2="1">
+                                        <stop
+                                            offset="5%"
+                                            stopColor="var(--chart-1)"
+                                            stopOpacity={0.26}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="var(--chart-1)"
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                    <linearGradient id="anCritical" x1="0" y1="0" x2="0" y2="1">
+                                        <stop
+                                            offset="5%"
+                                            stopColor="var(--chart-5)"
+                                            stopOpacity={0.28}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="var(--chart-5)"
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                    stroke="var(--border)"
+                                />
+                                <XAxis
+                                    dataKey="hour"
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    yAxisId="left"
+                                    allowDecimals={false}
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    yAxisId="right"
+                                    orientation="right"
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                                <Area
+                                    yAxisId="left"
+                                    type="monotone"
+                                    dataKey="events"
+                                    stroke="var(--chart-1)"
+                                    strokeWidth={2}
+                                    fill="url(#anEvents)"
+                                    name="Events"
+                                />
+                                <Area
+                                    yAxisId="left"
+                                    type="monotone"
+                                    dataKey="critical"
+                                    stroke="var(--chart-5)"
+                                    strokeWidth={2}
+                                    fill="url(#anCritical)"
+                                    name="Critical"
+                                />
+                                <Area
+                                    yAxisId="right"
+                                    type="monotone"
+                                    dataKey="temperature"
+                                    stroke="var(--chart-3)"
+                                    strokeWidth={2}
+                                    fill="var(--chart-3)"
+                                    fillOpacity={0.08}
+                                    name="Avg °C"
+                                    connectNulls
+                                />
+                            </AreaChart>
+                        </ChartFrame>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "status-mix",
+            colSpan: 1,
+            rowSpan: 2,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader title="Status mix" description="Normal, warning, and critical." />
+                    {statusAnalytics.length === 0 ? (
+                        <EmptyState message="No status data for this window." />
+                    ) : (
+                        <ChartFrame className="min-h-[210px] flex-1">
+                            <PieChart>
+                                <Pie
+                                    data={statusAnalytics}
+                                    dataKey="totalEvents"
+                                    nameKey="status"
+                                    innerRadius={52}
+                                    outerRadius={82}
+                                    paddingAngle={3}
+                                    stroke="var(--card)"
+                                    strokeWidth={2}
                                 >
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                                    <XAxis
-                                        type="number"
-                                        allowDecimals={false}
-                                        tick={{ fontSize: 11 }}
-                                    />
-                                    <YAxis
-                                        type="category"
-                                        dataKey="deviceType"
-                                        width={100}
-                                        tick={{ fontSize: 10 }}
-                                    />
-                                    <Tooltip />
-                                    <Bar dataKey="totalEvents" fill="#2563eb" name="Events" />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        )}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="border-b">
-                        <CardTitle>Room activity</CardTitle>
-                        <CardDescription>
-                            Volume and critical readings by physical area.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-96 p-5">
-                        {roomAnalytics.length === 0 ? (
-                            <EmptyState message="No room data for this window." />
-                        ) : (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={roomAnalytics}>
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                                    <XAxis
-                                        dataKey="room"
-                                        tick={{ fontSize: 10 }}
-                                        angle={-25}
-                                        textAnchor="end"
-                                        height={65}
-                                    />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                                    <Tooltip />
-                                    <Legend />
-                                    <Bar dataKey="totalEvents" fill="#8b5cf6" name="Events" />
-                                    <Bar dataKey="criticalEvents" fill="#ef4444" name="Critical" />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-            <Card>
-                <CardHeader className="border-b">
-                    <CardTitle>Event catalogue</CardTitle>
-                    <CardDescription>
-                        Ranked event taxonomy with warning and critical rates.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[680px] text-left text-sm">
-                            <thead className="bg-muted/50 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                                <tr>
-                                    <th className="px-5 py-3">Event</th>
-                                    <th className="px-5 py-3">Volume</th>
-                                    <th className="px-5 py-3">Warning</th>
-                                    <th className="px-5 py-3">Critical</th>
-                                    <th className="px-5 py-3">Last seen</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {eventAnalytics.map((item) => (
-                                    <tr key={item.event} className="hover:bg-muted/30">
-                                        <td className="px-5 py-3 font-medium">{item.event}</td>
-                                        <td className="px-5 py-3">
-                                            {item.totalEvents.toLocaleString()}
-                                        </td>
-                                        <td className="px-5 py-3 text-amber-600">
-                                            {item.warningEvents.toLocaleString()}
-                                        </td>
-                                        <td className="px-5 py-3 text-red-600">
-                                            {item.criticalEvents.toLocaleString()}
-                                        </td>
-                                        <td className="px-5 py-3 text-muted-foreground">
-                                            {item.lastSeen
-                                                ? new Date(item.lastSeen).toLocaleString("en-GB")
-                                                : "—"}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {eventAnalytics.length === 0 && (
-                                    <tr>
-                                        <td colSpan={5}>
-                                            <EmptyState message="No event data for this window." />
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
+                                    {statusAnalytics.map((item) => (
+                                        <Cell key={item.status} fill={statusColors[item.status]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip content={<ChartTooltip />} />
+                                <Legend wrapperStyle={{ fontSize: "11px" }} />
+                            </PieChart>
+                        </ChartFrame>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "sensor-ranking",
+            colSpan: 2,
+            rowSpan: 2,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader
+                        title="Sensor activity ranking"
+                        description="Which sensors are generating the most events?"
+                    />
+                    {sensorAnalytics.length === 0 ? (
+                        <EmptyState message="No sensor data for this window." />
+                    ) : (
+                        <ChartFrame className="min-h-[210px] flex-1">
+                            <BarChart
+                                data={sensorAnalytics.slice(0, 12)}
+                                layout="vertical"
+                                margin={{ top: 4, left: 16, right: 16, bottom: 4 }}
+                            >
+                                <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    horizontal={false}
+                                    stroke="var(--border)"
+                                />
+                                <XAxis
+                                    type="number"
+                                    allowDecimals={false}
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    type="category"
+                                    dataKey="deviceType"
+                                    width={108}
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Bar
+                                    dataKey="totalEvents"
+                                    fill="var(--chart-1)"
+                                    radius={[0, 4, 4, 0]}
+                                    name="Events"
+                                />
+                            </BarChart>
+                        </ChartFrame>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "room-activity",
+            colSpan: 2,
+            rowSpan: 2,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader
+                        title="Room activity"
+                        description="Volume and critical readings by physical area."
+                    />
+                    {roomAnalytics.length === 0 ? (
+                        <EmptyState message="No room data for this window." />
+                    ) : (
+                        <ChartFrame className="min-h-[210px] flex-1">
+                            <BarChart
+                                data={roomAnalytics}
+                                margin={{ top: 4, right: 8, left: -12, bottom: 8 }}
+                            >
+                                <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                    stroke="var(--border)"
+                                />
+                                <XAxis
+                                    dataKey="room"
+                                    tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                                    angle={-25}
+                                    textAnchor="end"
+                                    height={60}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    allowDecimals={false}
+                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                                <Bar
+                                    dataKey="totalEvents"
+                                    fill="var(--chart-4)"
+                                    radius={[4, 4, 0, 0]}
+                                    name="Events"
+                                />
+                                <Bar
+                                    dataKey="criticalEvents"
+                                    fill="var(--chart-5)"
+                                    radius={[4, 4, 0, 0]}
+                                    name="Critical"
+                                />
+                            </BarChart>
+                        </ChartFrame>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "event-catalogue",
+            colSpan: 4,
+            rowSpan: 3,
+            content: (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                    <BentoHeader
+                        title="Event catalogue"
+                        description="Ranked event taxonomy with warning and critical rates."
+                        bordered
+                        action={
+                            <Badge variant="outline">{eventAnalytics.length} event types</Badge>
+                        }
+                    />
+                    {eventAnalytics.length === 0 ? (
+                        <EmptyState message="No event data for this window." />
+                    ) : (
+                        <ScrollArea className="min-h-[240px] flex-1">
+                            <Table className="min-w-[680px]">
+                                <TableHeader className="bg-muted/40">
+                                    <TableRow>
+                                        <TableHead>Event</TableHead>
+                                        <TableHead>Volume</TableHead>
+                                        <TableHead>Warning</TableHead>
+                                        <TableHead>Critical</TableHead>
+                                        <TableHead>Last seen</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {eventAnalytics.map((item) => (
+                                        <TableRow key={item.event}>
+                                            <TableCell className="font-medium">
+                                                {item.event}
+                                            </TableCell>
+                                            <TableCell className="font-mono tabular-nums">
+                                                {item.totalEvents.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-amber-600 tabular-nums dark:text-amber-400">
+                                                {item.warningEvents.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-red-600 tabular-nums dark:text-red-400">
+                                                {item.criticalEvents.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-xs text-muted-foreground">
+                                                {formatDateTime(item.lastSeen)}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: "note-distribution",
+            colSpan: 2,
+            rowSpan: 1,
+            content: (
+                <div className="flex h-full items-center gap-3.5">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground">
+                        <PieChartIcon className="size-4.5" />
                     </div>
-                </CardContent>
-            </Card>
-            <div className="grid gap-4 sm:grid-cols-2">
-                <Card>
-                    <CardContent className="flex items-center gap-3 p-5">
-                        <PieChartIcon className="size-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-sm font-semibold">Distribution analysis</p>
-                            <p className="text-xs text-muted-foreground">
-                                Use the status mix to spot risk concentration quickly.
-                            </p>
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="flex items-center gap-3 p-5">
-                        <Table2 className="size-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-sm font-semibold">Sensor drill-down</p>
-                            <p className="text-xs text-muted-foreground">
-                                Open Sensors for per-device metrics and a seven-day timeline.
-                            </p>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+                    <div>
+                        <p className="text-sm font-medium">Distribution analysis</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                            Use the status mix to spot risk concentration quickly.
+                        </p>
+                    </div>
+                </div>
+            ),
+        },
+        {
+            id: "note-drilldown",
+            colSpan: 2,
+            rowSpan: 1,
+            content: (
+                <div className="flex h-full items-center gap-3.5">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground">
+                        <Table2 className="size-4.5" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-medium">Sensor drill-down</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                            Open Sensors for per-device metrics and a seven-day timeline.
+                        </p>
+                    </div>
+                </div>
+            ),
+        },
+    ];
+
+    return (
+        <div className="space-y-8">
+            <PageIntro
+                eyebrow="Analytics workbench"
+                title="Understand every signal"
+                description="Compare sensors, event types, rooms, status health, and time-series behaviour over a selectable analysis window."
+                action={
+                    <div className="flex items-center gap-2.5">
+                        <span className="text-xs font-medium text-muted-foreground">Window</span>
+                        <Select
+                            value={range}
+                            onValueChange={(value) => {
+                                if (value) setRange(value);
+                            }}
+                        >
+                            <SelectTrigger className="w-40" aria-label="Analysis window">
+                                <SelectValue>{rangeLabels[range]}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent align="end">
+                                <SelectItem value="24">Last 24 hours</SelectItem>
+                                <SelectItem value="72">Last 3 days</SelectItem>
+                                <SelectItem value="168">Last 7 days</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                }
+            />
+
+            {error && (
+                <Alert variant="destructive">
+                    <AlertCircle />
+                    <AlertTitle>Analytics API unavailable</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+
+            <DashboardBento
+                items={isLoading ? buildBentoSkeletonItems(analyticsSkeletonSpecs) : bentoItems}
+                columns={4}
+                rowHeight={160}
+            />
         </div>
     );
 }

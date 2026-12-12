@@ -14,6 +14,7 @@ import SensorsPage from "@/features/dashboard/pages/SensorsPage";
 import AlertsPage from "@/features/dashboard/pages/AlertsPage";
 import ClusterPage from "@/features/dashboard/pages/ClusterPage";
 import GovernancePage from "@/features/dashboard/pages/GovernancePage";
+import MongoShellPage from "@/features/dashboard/pages/MongoShellPage";
 
 export const router = createBrowserRouter([
     {
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
                             { path: "sensors", element: <SensorsPage /> },
                             { path: "alerts", element: <AlertsPage /> },
                             { path: "cluster", element: <ClusterPage /> },
+                            { path: "scripts", element: <MongoShellPage /> },
                             { path: "governance", element: <GovernancePage /> },
                         ],
                     },
