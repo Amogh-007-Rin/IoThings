@@ -11,17 +11,12 @@ let timer: ReturnType<typeof setInterval> | undefined;
 client.on("connect", () => {
     // Log The Connection
     console.log(
-        chalk.green(
-            `[Simulator] Connected to ${brokerUrl} -> streaming data from ${homeId}`,
-        ),
+        chalk.green(`[Simulator] Connected to ${brokerUrl} -> streaming data from ${homeId}`),
     );
 
     // Create Event Timer -> Triggers Once Every 2 Seconds
     timer = setInterval(() => {
-        const sensor =
-            sensorDefinitions[
-                Math.floor(Math.random() * sensorDefinitions.length)
-            ];
+        const sensor = sensorDefinitions[Math.floor(Math.random() * sensorDefinitions.length)];
 
         // Get The Reading And Prepare The Sensor Playload
         const reading = sensor.generateReading();
@@ -37,11 +32,7 @@ client.on("connect", () => {
         // Publish Playload To The Topic Pool
         const topic = `iothings/${homeId}/${sensor.deviceId}/telemetry`;
         client.publish(topic, JSON.stringify(payload), { qos: 1 }, (error) => {
-            if (error)
-                console.error(
-                    chalk.red("[Simulator] Publish failed:"),
-                    error.message,
-                );
+            if (error) console.error(chalk.red("[Simulator] Publish failed:"), error.message);
             else {
                 let sensorMessage;
                 switch (reading.status) {
