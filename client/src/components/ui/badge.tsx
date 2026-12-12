@@ -1,7 +1,7 @@
-import type { ComponentProps } from "react"
-import { cn } from "cn"
+import type { ComponentProps } from "react";
+import { cn } from "cn";
 
-type BadgeVariant = "default" | "success" | "warning" | "critical" | "outline"
+type BadgeVariant = "default" | "success" | "warning" | "critical" | "outline";
 
 export function Badge({
     className,
@@ -24,5 +24,5 @@ export function Badge({
             )}
             {...props}
         />
-    )
+    );
 }

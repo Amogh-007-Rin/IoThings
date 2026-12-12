@@ -1,11 +1,11 @@
-import { useState } from "react"
-import { Eye, EyeOff } from "lucide-react"
-import { cn } from "cn"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export function PasswordInput({ className, ...props }: React.ComponentProps<"input">) {
-    const [visible, setVisible] = useState(false)
+    const [visible, setVisible] = useState(false);
 
     return (
         <div className={cn("relative", className)}>
@@ -27,5 +27,5 @@ export function PasswordInput({ className, ...props }: React.ComponentProps<"inp
                 )}
             </Button>
         </div>
-    )
+    );
 }

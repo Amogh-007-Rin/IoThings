@@ -1,12 +1,12 @@
-import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
-import { cn } from "cn"
+import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
+import { cn } from "cn";
 
 function Switch({
     className,
     size = "default",
     ...props
 }: SwitchPrimitive.Root.Props & {
-    size?: "sm" | "default"
+    size?: "sm" | "default";
 }) {
     return (
         <SwitchPrimitive.Root
@@ -23,7 +23,7 @@ function Switch({
                 className="pointer-events-none block bg-background ring-0 transition-transform group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-2.5 data-checked:translate-x-[calc(100%+2px)] dark:data-checked:bg-primary-foreground data-unchecked:translate-x-0.25 dark:data-unchecked:bg-foreground"
             />
         </SwitchPrimitive.Root>
-    )
+    );
 }
 
-export { Switch }
+export { Switch };

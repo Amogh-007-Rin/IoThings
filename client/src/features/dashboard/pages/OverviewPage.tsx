@@ -7,8 +7,8 @@ import {
     RefreshCw,
     Thermometer,
     Wifi,
-} from "lucide-react"
-import { Link } from "react-router"
+} from "lucide-react";
+import { Link } from "react-router";
 import {
     Area,
     AreaChart,
@@ -17,18 +17,18 @@ import {
     Tooltip,
     XAxis,
     YAxis,
-} from "recharts"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useIoThings } from "@/features/dashboard/hooks/useIoThings"
+} from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useIoThings } from "@/features/dashboard/hooks/useIoThings";
 import {
     EmptyState,
     formatTime,
     Metric,
     PageIntro,
     statusVariant,
-} from "@/features/dashboard/components/dashboard-ui"
+} from "@/features/dashboard/components/dashboard-ui";
 
 export default function OverviewPage() {
     const {
@@ -42,12 +42,12 @@ export default function OverviewPage() {
         activeDevices,
         averageTemperature,
         refresh,
-    } = useIoThings()
+    } = useIoThings();
     const chartData = hourly.map((point) => ({
         hour: new Intl.DateTimeFormat("en-GB", { hour: "2-digit" }).format(new Date(point._id)),
         events: point.eventCount,
         critical: point.criticalCount,
-    }))
+    }));
 
     return (
         <div className="space-y-6">
@@ -280,5 +280,5 @@ export default function OverviewPage() {
                 </Card>
             </div>
         </div>
-    )
+    );
 }

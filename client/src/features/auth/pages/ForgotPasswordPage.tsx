@@ -1,42 +1,42 @@
-import { useState, type FormEvent } from "react"
-import { Link } from "react-router"
-import { Loader2 } from "lucide-react"
-import { useAuth } from "@/hooks/use-auth"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { AuthLayout } from "@/features/auth/components/AuthLayout"
-import { getApiErrorMessage, isValidEmail } from "@/utils/validation"
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
+import { getApiErrorMessage, isValidEmail } from "@/utils/validation";
 
 export function ForgotPasswordPage() {
-    const { forgotPassword } = useAuth()
-    const [email, setEmail] = useState("")
-    const [error, setError] = useState<string | null>(null)
-    const [isSubmitting, setIsSubmitting] = useState(false)
-    const [isSent, setIsSent] = useState(false)
-    const [devToken, setDevToken] = useState<string | null>(null)
+    const { forgotPassword } = useAuth();
+    const [email, setEmail] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isSent, setIsSent] = useState(false);
+    const [devToken, setDevToken] = useState<string | null>(null);
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault()
-        setError(null)
-        setDevToken(null)
+        event.preventDefault();
+        setError(null);
+        setDevToken(null);
 
         if (!isValidEmail(email)) {
-            setError("Enter a valid email address.")
-            return
+            setError("Enter a valid email address.");
+            return;
         }
 
-        setIsSubmitting(true)
+        setIsSubmitting(true);
         try {
-            const resetToken = await forgotPassword(email.trim())
-            setIsSent(true)
-            setDevToken(resetToken ?? null)
+            const resetToken = await forgotPassword(email.trim());
+            setIsSent(true);
+            setDevToken(resetToken ?? null);
         } catch (unknown) {
-            setError(getApiErrorMessage(unknown, "Unable to request password reset."))
+            setError(getApiErrorMessage(unknown, "Unable to request password reset."));
         } finally {
-            setIsSubmitting(false)
+            setIsSubmitting(false);
         }
-    }
+    };
 
     if (isSent) {
         return (
@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
                     </Button>
                 </div>
             </AuthLayout>
-        )
+        );
     }
 
     return (
@@ -97,5 +97,5 @@ export function ForgotPasswordPage() {
                 </p>
             </form>
         </AuthLayout>
-    )
+    );
 }

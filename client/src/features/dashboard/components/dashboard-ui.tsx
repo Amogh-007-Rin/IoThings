@@ -1,25 +1,25 @@
 /* eslint-disable react-refresh/only-export-components */
 
-import type { LucideIcon } from "lucide-react"
-import type { ReactNode } from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import type { TelemetryRecord } from "@/features/dashboard/hooks/useIoThings"
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import type { TelemetryRecord } from "@/features/dashboard/hooks/useIoThings";
 
 export function formatTime(value?: string) {
-    if (!value) return "—"
+    if (!value) return "—";
     return new Intl.DateTimeFormat("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
-    }).format(new Date(value))
+    }).format(new Date(value));
 }
 
 export function formatNumber(value?: number, digits = 1) {
-    return value == null || Number.isNaN(value) ? "—" : value.toFixed(digits)
+    return value == null || Number.isNaN(value) ? "—" : value.toFixed(digits);
 }
 
 export function statusVariant(status: TelemetryRecord["status"]) {
-    return status === "CRITICAL" ? "critical" : status === "WARNING" ? "warning" : "success"
+    return status === "CRITICAL" ? "critical" : status === "WARNING" ? "warning" : "success";
 }
 
 export function Metric({
@@ -28,10 +28,10 @@ export function Metric({
     detail,
     icon: Icon,
 }: {
-    label: string
-    value: string
-    detail: string
-    icon: LucideIcon
+    label: string;
+    value: string;
+    detail: string;
+    icon: LucideIcon;
 }) {
     return (
         <Card className="min-w-0">
@@ -46,7 +46,7 @@ export function Metric({
                 <Icon className="size-5 text-muted-foreground" />
             </CardContent>
         </Card>
-    )
+    );
 }
 
 export function EmptyState({ message }: { message: string }) {
@@ -54,7 +54,7 @@ export function EmptyState({ message }: { message: string }) {
         <div className="flex min-h-40 items-center justify-center px-4 text-sm text-muted-foreground">
             {message}
         </div>
-    )
+    );
 }
 
 export function PageIntro({
@@ -63,10 +63,10 @@ export function PageIntro({
     description,
     action,
 }: {
-    eyebrow: string
-    title: string
-    description: string
-    action?: ReactNode
+    eyebrow: string;
+    title: string;
+    description: string;
+    action?: ReactNode;
 }) {
     return (
         <header className="flex flex-col justify-between gap-4 border-b pb-6 md:flex-row md:items-end">
@@ -81,5 +81,5 @@ export function PageIntro({
             </div>
             {action}
         </header>
-    )
+    );
 }

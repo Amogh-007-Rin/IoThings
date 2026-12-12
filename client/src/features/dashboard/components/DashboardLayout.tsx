@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router"
+import { NavLink, Outlet } from "react-router";
 import {
     Activity,
     BarChart3,
@@ -9,16 +9,16 @@ import {
     ShieldCheck,
     Radio,
     type LucideIcon,
-} from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 type NavigationItem = {
-    to: string
-    label: string
-    description: string
-    icon: LucideIcon
-    end?: boolean
-}
+    to: string;
+    label: string;
+    description: string;
+    icon: LucideIcon;
+    end?: boolean;
+};
 
 const navigation: NavigationItem[] = [
     {
@@ -58,7 +58,7 @@ const navigation: NavigationItem[] = [
         description: "Retention and privacy",
         icon: ShieldCheck,
     },
-]
+];
 
 export function DashboardLayout() {
     return (
@@ -108,5 +108,5 @@ export function DashboardLayout() {
                 <Outlet />
             </section>
         </div>
-    )
+    );
 }

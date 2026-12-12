@@ -1,10 +1,10 @@
-import { Link } from "react-router"
-import { useAuth } from "@/hooks/use-auth"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Link } from "react-router";
+import { useAuth } from "@/hooks/use-auth";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 export default function EmailResetCard() {
-    const { user } = useAuth()
+    const { user } = useAuth();
 
     return (
         <div className="email-reset-card">
@@ -22,5 +22,5 @@ export default function EmailResetCard() {
                 </CardContent>
             </Card>
         </div>
-    )
+    );
 }

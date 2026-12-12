@@ -1,58 +1,58 @@
-import { useState, type FormEvent } from "react"
-import { Link, useNavigate } from "react-router"
-import { Loader2 } from "lucide-react"
-import { useAuth } from "@/hooks/use-auth"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { PasswordInput } from "@/components/ui/password-input"
-import { Label } from "@/components/ui/label"
-import { AuthLayout } from "@/features/auth/components/AuthLayout"
-import { OAuthButtons } from "@/features/auth/components/OAuthButtons"
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { Label } from "@/components/ui/label";
+import { AuthLayout } from "@/features/auth/components/AuthLayout";
+import { OAuthButtons } from "@/features/auth/components/OAuthButtons";
 import {
     getApiErrorMessage,
     getNameError,
     getPasswordError,
     isValidEmail,
-} from "@/utils/validation"
+} from "@/utils/validation";
 
 export function SignupPage() {
-    const { signup } = useAuth()
-    const navigate = useNavigate()
-    const [name, setName] = useState("")
-    const [email, setEmail] = useState("")
-    const [password, setPassword] = useState("")
-    const [error, setError] = useState<string | null>(null)
-    const [isSubmitting, setIsSubmitting] = useState(false)
+    const { signup } = useAuth();
+    const navigate = useNavigate();
+    const [name, setName] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
 
-        const nameError = getNameError(name)
+        const nameError = getNameError(name);
         if (nameError) {
-            setError(nameError)
-            return
+            setError(nameError);
+            return;
         }
         if (!isValidEmail(email)) {
-            setError("Enter a valid email address.")
-            return
+            setError("Enter a valid email address.");
+            return;
         }
-        const passwordError = getPasswordError(password)
+        const passwordError = getPasswordError(password);
         if (passwordError) {
-            setError(passwordError)
-            return
+            setError(passwordError);
+            return;
         }
 
-        setIsSubmitting(true)
+        setIsSubmitting(true);
         try {
-            await signup(name.trim(), email.trim(), password)
-            await navigate("/dashboard")
+            await signup(name.trim(), email.trim(), password);
+            await navigate("/dashboard");
         } catch (unknown) {
-            setError(getApiErrorMessage(unknown, "Unable to create account."))
+            setError(getApiErrorMessage(unknown, "Unable to create account."));
         } finally {
-            setIsSubmitting(false)
+            setIsSubmitting(false);
         }
-    }
+    };
 
     return (
         <AuthLayout title="Sign up" description="Create an account to get started.">
@@ -109,5 +109,5 @@ export function SignupPage() {
                 </p>
             </form>
         </AuthLayout>
-    )
+    );
 }

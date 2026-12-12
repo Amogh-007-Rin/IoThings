@@ -1,12 +1,12 @@
-import { Database, RefreshCw, Server, ShieldCheck } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useIoThings } from "@/features/dashboard/hooks/useIoThings"
-import { EmptyState, Metric, PageIntro } from "@/features/dashboard/components/dashboard-ui"
+import { Database, RefreshCw, Server, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useIoThings } from "@/features/dashboard/hooks/useIoThings";
+import { EmptyState, Metric, PageIntro } from "@/features/dashboard/components/dashboard-ui";
 
 export default function ClusterPage() {
-    const { cluster, refresh } = useIoThings()
+    const { cluster, refresh } = useIoThings();
     return (
         <div className="space-y-6">
             <PageIntro
@@ -77,5 +77,5 @@ export default function ClusterPage() {
                 />
             </div>
         </div>
-    )
+    );
 }

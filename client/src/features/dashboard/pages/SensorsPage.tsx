@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react"
-import { Activity, AlertTriangle, Radio, Search, Thermometer } from "lucide-react"
+import { useEffect, useMemo, useState } from "react";
+import { Activity, AlertTriangle, Radio, Search, Thermometer } from "lucide-react";
 import {
     Area,
     AreaChart,
@@ -8,31 +8,31 @@ import {
     Tooltip,
     XAxis,
     YAxis,
-} from "recharts"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useIoThings, type SensorTimelinePoint } from "@/features/dashboard/hooks/useIoThings"
+} from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useIoThings, type SensorTimelinePoint } from "@/features/dashboard/hooks/useIoThings";
 import {
     EmptyState,
     formatNumber,
     Metric,
     PageIntro,
-} from "@/features/dashboard/components/dashboard-ui"
+} from "@/features/dashboard/components/dashboard-ui";
 
 export default function SensorsPage() {
-    const { sensorAnalytics, getSensorTimeline, error } = useIoThings(168)
-    const [search, setSearch] = useState("")
-    const [selectedDevice, setSelectedDevice] = useState("")
-    const [timeline, setTimeline] = useState<SensorTimelinePoint[]>([])
+    const { sensorAnalytics, getSensorTimeline, error } = useIoThings(168);
+    const [search, setSearch] = useState("");
+    const [selectedDevice, setSelectedDevice] = useState("");
+    const [timeline, setTimeline] = useState<SensorTimelinePoint[]>([]);
 
-    const activeDeviceId = selectedDevice || sensorAnalytics[0]?.deviceId || ""
+    const activeDeviceId = selectedDevice || sensorAnalytics[0]?.deviceId || "";
 
     useEffect(() => {
-        if (!activeDeviceId) return
+        if (!activeDeviceId) return;
         void getSensorTimeline(activeDeviceId)
             .then(setTimeline)
-            .catch(() => setTimeline([]))
-    }, [activeDeviceId, getSensorTimeline])
+            .catch(() => setTimeline([]));
+    }, [activeDeviceId, getSensorTimeline]);
 
     const filteredSensors = useMemo(
         () =>
@@ -42,20 +42,20 @@ export default function SensorsPage() {
                     .includes(search.toLowerCase()),
             ),
         [search, sensorAnalytics],
-    )
-    const selected = sensorAnalytics.find((sensor) => sensor.deviceId === activeDeviceId)
+    );
+    const selected = sensorAnalytics.find((sensor) => sensor.deviceId === activeDeviceId);
     const timelineData = timeline.map((item) => ({
         ...item,
         hour: new Date(item.bucket).toLocaleDateString("en-GB", {
             day: "2-digit",
             hour: "2-digit",
         }),
-    }))
-    const totalCritical = sensorAnalytics.reduce((sum, sensor) => sum + sensor.criticalEvents, 0)
+    }));
+    const totalCritical = sensorAnalytics.reduce((sum, sensor) => sum + sensor.criticalEvents, 0);
     const avgEvents = sensorAnalytics.length
         ? sensorAnalytics.reduce((sum, sensor) => sum + sensor.totalEvents, 0) /
           sensorAnalytics.length
-        : 0
+        : 0;
 
     return (
         <div className="space-y-6">
@@ -276,5 +276,5 @@ export default function SensorsPage() {
                 </CardContent>
             </Card>
         </div>
-    )
+    );
 }

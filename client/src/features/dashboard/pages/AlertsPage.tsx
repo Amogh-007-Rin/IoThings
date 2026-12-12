@@ -1,18 +1,18 @@
-import { useMemo, useState } from "react"
-import { AlertTriangle, BellRing, CheckCircle2, Search } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useIoThings } from "@/features/dashboard/hooks/useIoThings"
+import { useMemo, useState } from "react";
+import { AlertTriangle, BellRing, CheckCircle2, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useIoThings } from "@/features/dashboard/hooks/useIoThings";
 import {
     EmptyState,
     formatTime,
     Metric,
     PageIntro,
-} from "@/features/dashboard/components/dashboard-ui"
+} from "@/features/dashboard/components/dashboard-ui";
 
 export default function AlertsPage() {
-    const { alerts, error } = useIoThings()
-    const [filter, setFilter] = useState("")
+    const { alerts, error } = useIoThings();
+    const [filter, setFilter] = useState("");
     const filtered = useMemo(
         () =>
             alerts.filter((alert) =>
@@ -21,9 +21,9 @@ export default function AlertsPage() {
                     .includes(filter.toLowerCase()),
             ),
         [alerts, filter],
-    )
-    const urgent = alerts.filter((alert) => alert.severity === "URGENT").length
-    const high = alerts.filter((alert) => alert.severity === "HIGH").length
+    );
+    const urgent = alerts.filter((alert) => alert.severity === "URGENT").length;
+    const high = alerts.filter((alert) => alert.severity === "HIGH").length;
 
     return (
         <div className="space-y-6">
@@ -124,5 +124,5 @@ export default function AlertsPage() {
                 </CardContent>
             </Card>
         </div>
-    )
+    );
 }

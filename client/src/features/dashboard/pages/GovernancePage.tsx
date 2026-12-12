@@ -1,24 +1,24 @@
-import { useState } from "react"
-import { ArrowDownToLine, FileCheck2, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useIoThings } from "@/features/dashboard/hooks/useIoThings"
-import { Metric, PageIntro } from "@/features/dashboard/components/dashboard-ui"
+import { useState } from "react";
+import { ArrowDownToLine, FileCheck2, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useIoThings } from "@/features/dashboard/hooks/useIoThings";
+import { Metric, PageIntro } from "@/features/dashboard/components/dashboard-ui";
 
 export default function GovernancePage() {
-    const { telemetry, alerts, exportData, purgeData } = useIoThings()
-    const [purgePending, setPurgePending] = useState(false)
+    const { telemetry, alerts, exportData, purgeData } = useIoThings();
+    const [purgePending, setPurgePending] = useState(false);
     const handlePurge = async () => {
         if (!window.confirm("Erase all telemetry and alerts for this home? This cannot be undone."))
-            return
-        setPurgePending(true)
+            return;
+        setPurgePending(true);
         try {
-            await purgeData()
+            await purgeData();
         } finally {
-            setPurgePending(false)
+            setPurgePending(false);
         }
-    }
+    };
 
     return (
         <div className="space-y-6">
@@ -116,5 +116,5 @@ export default function GovernancePage() {
                 </Card>
             </div>
         </div>
-    )
+    );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState } from "react";
 import {
     Activity,
     AlertTriangle,
@@ -6,7 +6,7 @@ import {
     Layers3,
     PieChart as PieChartIcon,
     Table2,
-} from "lucide-react"
+} from "lucide-react";
 import {
     Area,
     AreaChart,
@@ -21,26 +21,26 @@ import {
     Tooltip,
     XAxis,
     YAxis,
-} from "recharts"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useIoThings } from "@/features/dashboard/hooks/useIoThings"
+} from "recharts";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useIoThings } from "@/features/dashboard/hooks/useIoThings";
 import {
     EmptyState,
     formatNumber,
     Metric,
     PageIntro,
-} from "@/features/dashboard/components/dashboard-ui"
+} from "@/features/dashboard/components/dashboard-ui";
 
-const statusColors = { NORMAL: "#10b981", WARNING: "#f59e0b", CRITICAL: "#ef4444" }
+const statusColors = { NORMAL: "#10b981", WARNING: "#f59e0b", CRITICAL: "#ef4444" };
 
 export default function AnalyticsPage() {
-    const [range, setRange] = useState("24")
+    const [range, setRange] = useState("24");
     const { hourly, sensorAnalytics, eventAnalytics, roomAnalytics, statusAnalytics, error } =
-        useIoThings(Number(range))
-    const total = statusAnalytics.reduce((sum, item) => sum + item.totalEvents, 0)
-    const critical = statusAnalytics.find((item) => item.status === "CRITICAL")?.totalEvents ?? 0
-    const warnings = statusAnalytics.find((item) => item.status === "WARNING")?.totalEvents ?? 0
-    const averageSensorLoad = sensorAnalytics.length ? total / sensorAnalytics.length : 0
+        useIoThings(Number(range));
+    const total = statusAnalytics.reduce((sum, item) => sum + item.totalEvents, 0);
+    const critical = statusAnalytics.find((item) => item.status === "CRITICAL")?.totalEvents ?? 0;
+    const warnings = statusAnalytics.find((item) => item.status === "WARNING")?.totalEvents ?? 0;
+    const averageSensorLoad = sensorAnalytics.length ? total / sensorAnalytics.length : 0;
     const chartData = useMemo(
         () =>
             hourly.map((point) => ({
@@ -52,7 +52,7 @@ export default function AnalyticsPage() {
                 temperature: point.avgTemperature ? Number(point.avgTemperature.toFixed(1)) : null,
             })),
         [hourly],
-    )
+    );
 
     return (
         <div className="space-y-6">
@@ -346,5 +346,5 @@ export default function AnalyticsPage() {
                 </Card>
             </div>
         </div>
-    )
+    );
 }

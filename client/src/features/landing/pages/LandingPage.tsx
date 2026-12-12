@@ -1,8 +1,8 @@
-import { Link } from "react-router"
-import { ArrowRight, Database, KeyRound, SunMoon } from "lucide-react"
-import { useAuth } from "@/hooks/use-auth"
-import { Button } from "@/components/ui/button"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Link } from "react-router";
+import { ArrowRight, Database, KeyRound, SunMoon } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const features = [
     {
@@ -20,10 +20,10 @@ const features = [
         description: "Dark and light modes with a diagonal sweep wave on every toggle.",
         Icon: SunMoon,
     },
-]
+];
 
 export function LandingPage() {
-    const { isAuthenticated } = useAuth()
+    const { isAuthenticated } = useAuth();
 
     return (
         <div className="w-full max-w-5xl space-y-10 text-left">
@@ -83,5 +83,5 @@ export function LandingPage() {
                 ))}
             </section>
         </div>
-    )
+    );
 }
