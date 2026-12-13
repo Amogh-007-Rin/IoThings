@@ -1,95 +1,116 @@
-# Client desktop application
+# IoThings client
 
-## Build a native executable
+The `client` module is the shared web and desktop UI. It uses React 19,
+TypeScript, Vite, Tailwind CSS, Recharts, and Tauri v2. The browser build and
+desktop shell use the same application code.
 
-The build command detects the operating system it is run on and asks Tauri for
-the appropriate native bundles. From this directory, run:
+## Contents
 
-```bash
-bun run desktop:build
+- [Responsibilities](#responsibilities)
+- [Structure](#structure)
+- [Routes](#routes)
+- [Data flow](#data-flow)
+- [Development commands](#development-commands)
+- [Desktop builds](#desktop-builds)
+- [Conventions](#conventions)
+
+## Responsibilities
+
+- Public landing page, signup, login, OAuth, and password reset screens.
+- HTTP-only session restoration and authenticated route guards.
+- Live telemetry, analytics, alerts, cluster, database tooling, and governance.
+- REST requests plus the `/ws/telemetry` WebSocket stream.
+- Responsive sidebar navigation and light/dark themes.
+- Tauri development and platform-aware release packaging.
+
+## Structure
+
+```text
+src/
+├── components/              Shared branding, layout, effects, and UI primitives
+├── features/auth/           Authentication pages and API helpers
+├── features/dashboard/      Dashboard shell, hook, pages, and data UI
+├── features/landing/        Public landing page
+├── hooks/                   Authentication and theme state
+├── lib/                     API client and utility functions
+├── routes/                  Router and authentication guards
+├── styles/                  Tailwind theme tokens and global styles
+└── types/                   Shared client types
+src-tauri/                   Tauri configuration, capabilities, icons, and Rust shell
+scripts/build-desktop.mjs    Platform-aware Tauri bundling helper
 ```
 
-On Linux this produces the native executable at
-`src-tauri/target/release/app`, plus `.deb` and `.rpm` installers in
-`src-tauri/target/release/bundle/`. On macOS the same command creates a `.dmg`;
-on Windows it creates `.msi` and NSIS installers. No OS flag is needed.
+## Routes
 
-For desktop development, use:
+| Route                   | Access        | Description                 |
+| ----------------------- | ------------- | --------------------------- |
+| `/`                     | Public        | Product landing page        |
+| `/login`                | Guest         | Password or OAuth sign-in   |
+| `/signup`               | Guest         | Account creation            |
+| `/forgot-password`      | Public        | Request a reset link        |
+| `/reset-password`       | Public        | Consume a reset token       |
+| `/dashboard`            | Authenticated | Live overview               |
+| `/dashboard/analytics`  | Authenticated | Cross-sensor analytics      |
+| `/dashboard/sensors`    | Authenticated | Sensor table and timeline   |
+| `/dashboard/alerts`     | Authenticated | Alert history and severity  |
+| `/dashboard/cluster`    | Authenticated | Replica-set diagnostics     |
+| `/dashboard/scripts`    | Authenticated | MongoDB query tooling       |
+| `/dashboard/governance` | Authenticated | Export and erasure controls |
+
+## Data flow
+
+`useIoThings` loads telemetry, analytics, alerts, and cluster data in parallel.
+It refreshes REST data every five seconds and opens a WebSocket for
+`TELEMETRY_UPDATE` and `CRITICAL_ALERT` messages. It also exposes per-sensor
+timeline queries, device-control messages, GDPR export, and erasure actions.
+
+Configure the API origin with:
+
+```dotenv
+VITE_API_URL=http://localhost:3001
+```
+
+The same value is used to derive the WebSocket origin. When the API is
+unavailable, the UI retains its loading/offline states instead of crashing.
+
+## Development commands
+
+```bash
+bun install
+bun run dev
+bun run build # TypeScript project build and production Vite bundle
+bun run preview # Preview the production bundle on port 5173
+bun run lint # ESLint
+bun run format # Apply Prettier formatting
+bun run format:check # Check formatting without changing files
+```
+
+## Desktop builds
 
 ```bash
 bun run desktop:dev
+bun run desktop:build
 ```
 
-## React + TypeScript + Vite
+`desktop:build` chooses bundles for the current platform:
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+| Platform | Output                         |
+| -------- | ------------------------------ |
+| Linux    | Executable, `.deb`, and `.rpm` |
+| macOS    | `.dmg`                         |
+| Windows  | `.msi` and NSIS installer      |
+| Other    | Host executable only           |
 
-Currently, two official plugins are available:
+The raw Linux executable is written to `src-tauri/target/release/app`;
+packages are placed below `src-tauri/target/release/bundle/`. Rust and the
+platform's Tauri prerequisites must be installed first.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Conventions
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-    globalIgnores(["dist"]),
-    {
-        files: ["**/*.{ts,tsx}"],
-        extends: [
-            // Other configs...
-
-            // Remove tseslint.configs.recommended and replace with this
-            tseslint.configs.recommendedTypeChecked,
-            // Alternatively, use this for stricter rules
-            tseslint.configs.strictTypeChecked,
-            // Optionally, add this for stylistic rules
-            tseslint.configs.stylisticTypeChecked,
-
-            // Other configs...
-        ],
-        languageOptions: {
-            parserOptions: {
-                project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-                tsconfigRootDir: import.meta.dirname,
-            },
-            // other options...
-        },
-    },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x"
-import reactDom from "eslint-plugin-react-dom"
-
-export default defineConfig([
-    globalIgnores(["dist"]),
-    {
-        files: ["**/*.{ts,tsx}"],
-        extends: [
-            // Other configs...
-            // Enable lint rules for React
-            reactX.configs["recommended-typescript"],
-            // Enable lint rules for React DOM
-            reactDom.configs.recommended,
-        ],
-        languageOptions: {
-            parserOptions: {
-                project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-                tsconfigRootDir: import.meta.dirname,
-            },
-            // other options...
-        },
-    },
-])
-```
+- Four-space indentation, spaces instead of tabs, and semicolons are enforced.
+- The `@/` alias resolves to the `src/` directory in TypeScript and Vite.
+- Reusable primitives belong in `src/components/ui`.
+- Dashboard-specific components belong in
+  `src/features/dashboard/components`.
+- Keep API and WebSocket orchestration in hooks or `src/lib`; pages should
+  concentrate on composition and interaction.

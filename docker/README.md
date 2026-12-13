@@ -1,26 +1,117 @@
 # IoThings local infrastructure
 
-Start MongoDB 8.0 (which is compatible with the roadmap’s MongoDB 7.0+ target)
-and Mosquitto with:
+The `docker` module defines the local data and messaging layer. It is isolated
+from application code so infrastructure can be started, inspected, and reset
+independently.
+
+## Contents
+
+- [Services](#services)
+- [Start infrastructure](#start-infrastructure)
+- [Replica-set connection strings](#replica-set-connection-strings)
+- [Mosquitto](#mosquitto)
+- [Useful operations](#useful-operations)
+- [Manual Compose bootstrap](#manual-compose-bootstrap)
+
+## Services
+
+| Service         | Image                   | Host port | Purpose                    |
+| --------------- | ----------------------- | --------- | -------------------------- |
+| `mongo1`        | `mongo:8.0`             | `27017`   | Priority-2 replica member  |
+| `mongo2`        | `mongo:8.0`             | `27018`   | Replica member             |
+| `mongo3`        | `mongo:8.0`             | `27019`   | Replica member             |
+| `mosquitto`     | `eclipse-mosquitto:2.0` | `1883`    | MQTT broker                |
+| `mongo-express` | `mongo-express:latest`  | `8081`    | Optional database browser  |
+| `replica-init`  | `mongo:8.0`             | —         | Optional bootstrap profile |
+
+MongoDB data is stored in named volumes `mongo1_data`, `mongo2_data`, and
+`mongo3_data`. Mosquitto persistence is stored in `mosquitto_data`.
+
+## Start infrastructure
+
+From the repository root:
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml ps
 ```
 
-On a standard Docker Engine, initialise the replica set and schema through the
-bootstrap profile:
+The supported project bootstrap is:
+
+```bash
+bash scripts/setup-local.sh
+```
+
+It starts Compose services, waits for all MongoDB health checks, verifies
+Mosquitto, initialises or repairs `rs0`, and creates the local schema. It is
+safe to run while containers are already running. The root
+`docker-compose.yml` is a compatibility entry point that includes this file.
+
+## Replica-set connection strings
+
+Host applications use the published ports:
+
+```text
+mongodb://localhost:27017,localhost:27018,localhost:27019/iothings_db?replicaSet=rs0&w=majority&readPreference=primaryPreferred
+```
+
+The project bootstrap resolves the current Docker bridge addresses and passes
+them to the initializer:
+
+```text
+<mongo1-bridge-ip>:27017
+<mongo2-bridge-ip>:27018
+<mongo3-bridge-ip>:27019
+```
+
+The initializer compares the persisted members with the current addresses and
+repairs stale members when a writable node is available. This matters after
+containers are recreated because Docker bridge IPs can be reassigned. The
+repair does not delete application data.
+
+## Mosquitto
+
+Development configuration lives at
+`docker/mosquitto/config/mosquitto.conf`. It enables port `1883`, anonymous
+local connections, persistent broker storage, and logs to standard output.
+Production deployments should add authentication, TLS, topic authorization, and
+restricted network access.
+
+## Useful operations
+
+```bash
+
+# Follow service logs
+
+docker compose -f docker/docker-compose.yml logs -f mongo1
+docker compose -f docker/docker-compose.yml logs -f mosquitto
+
+# Stop services while preserving named volumes
+
+docker compose -f docker/docker-compose.yml down
+
+# Show service and health state
+
+docker compose -f docker/docker-compose.yml ps
+```
+
+To intentionally remove local database and broker data:
+
+```bash
+docker compose -f docker/docker-compose.yml down -v
+```
+
+Use `down -v` only when a clean development environment is explicitly
+required.
+
+## Manual Compose bootstrap
+
+On a standard Docker Engine, the profile initializer can also be used:
 
 ```bash
 docker compose -f docker/docker-compose.yml --profile bootstrap run --rm replica-init
 ```
 
-The project’s local Kiri runtime does not support host-gateway hairpin traffic.
-For that runtime, use the direct bootstrap path and provide the current bridge
-addresses:
-
-```bash
-docker cp scripts/init-replica.js iothings-mongo1:/tmp/init-replica.js
-docker exec -e REPLICA_HOSTS="$(docker inspect iothings-mongo1 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'):27017,$(docker inspect iothings-mongo2 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'):27018,$(docker inspect iothings-mongo3 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'):27019" iothings-mongo1 mongosh --port 27017 /tmp/init-replica.js
-```
-
-The host-facing application URI remains `localhost:27017,localhost:27018,localhost:27019`.
+The project script remains preferred because it handles health waits, stable
+endpoints, idempotent member repair, schema creation, indexes, and seed devices
+in one repeatable command.
