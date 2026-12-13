@@ -7,12 +7,15 @@ import { startMqttIngestion } from "./iothings/mqtt";
 import { iothingsRouter } from "./iothings/router";
 import { authRouter } from "./routes/auth/authRouter";
 import getServerHealth from "./lib/logger";
+import chalk from "chalk";
 
 async function startServer(): Promise<void> {
+
     // Awaiting For Database Connection
     await connectDB();
 
     let mqttClient: ReturnType<typeof startMqttIngestion>;
+
     const app = (new Elysia() as any)
         .use(
             cors({
@@ -86,14 +89,15 @@ async function startServer(): Promise<void> {
     });
 
     console.log(
-        `IoThings server is running at http://localhost:${app.server?.port}`,
+        chalk.bold.green(`IoThings server is running at: http://localhost:${app.server?.port}`),
     );
+
     console.log(
-        `Swagger docs available at http://localhost:${app.server?.port}/swagger`,
+        chalk.green(`Swagger docs available at http://localhost:${app.server?.port}/swagger`),
     );
 }
 
 startServer().catch((error: unknown) => {
-    console.error("Unable to start server:", error);
+    console.error(chalk.bold.red("Unable to start server:"), error);
     process.exitCode = 1;
 });
