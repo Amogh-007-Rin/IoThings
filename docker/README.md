@@ -8,6 +8,7 @@ independently.
 
 - [Services](#services)
 - [Start infrastructure](#start-infrastructure)
+- [Start the complete application](#start-the-complete-application)
 - [Replica-set connection strings](#replica-set-connection-strings)
 - [Mosquitto](#mosquitto)
 - [Useful operations](#useful-operations)
@@ -46,6 +47,51 @@ It starts Compose services, waits for all MongoDB health checks, verifies
 Mosquitto, initialises or repairs `rs0`, and creates the local schema. It is
 safe to run while containers are already running. The root
 `docker-compose.yml` is a compatibility entry point that includes this file.
+
+## Start the complete application
+
+From the repository root, build and start every application component with one
+command:
+
+```bash
+docker compose up -d --build
+```
+
+The root stack adds these services to the infrastructure defined here:
+
+| Service            | Image                       | Lifecycle    | Purpose                                        |
+| ------------------ | --------------------------- | ------------ | ---------------------------------------------- |
+| `application-init` | `mongo:8.0`                 | One-shot     | Replica set, schema, indexes, and seed devices |
+| `server`           | `server/Dockerfile`         | Long-running | API, authentication, MQTT ingestion, WebSocket |
+| `client`           | `client/Dockerfile` + Nginx | Long-running | Production React bundle                        |
+| `history-seeder`   | `scripts/Dockerfile`        | One-shot     | Inserts configurable history records           |
+| `simulation`       | `scripts/Dockerfile`        | Long-running | Publishes live MQTT sensor events              |
+
+Startup order is deliberate: MongoDB health checks complete before
+`application-init`; the API waits for successful initialization; and the client
+and simulator wait for a healthy API. Inspect the stack with:
+
+```bash
+docker compose ps
+docker compose logs -f server simulation
+```
+
+The client is available at `http://localhost:8080`, the API at
+`http://localhost:3001`, Swagger at `http://localhost:3001/swagger`, and Mongo
+Express at `http://localhost:8081`.
+
+Build-time and runtime values can be overridden without editing Compose:
+
+```bash
+JWT_SECRET='use-a-long-random-secret' \
+VITE_API_URL='http://localhost:3001' \
+HISTORY_COUNT=10000 \
+docker compose up -d --build
+```
+
+The default client build points at the host API URL because the browser loads
+the UI from the host. Container-to-container traffic uses Compose DNS names
+such as `server`, `mongo1`, and `mosquitto`.
 
 ## Replica-set connection strings
 
@@ -112,6 +158,6 @@ On a standard Docker Engine, the profile initializer can also be used:
 docker compose -f docker/docker-compose.yml --profile bootstrap run --rm replica-init
 ```
 
-The project script remains preferred because it handles health waits, stable
-endpoints, idempotent member repair, schema creation, indexes, and seed devices
-in one repeatable command.
+The project script remains preferred because it handles health waits, current
+bridge endpoints, idempotent member repair, schema creation, indexes, and seed
+devices in one repeatable command.

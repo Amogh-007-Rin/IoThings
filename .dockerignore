@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+**/.env
+**/node_modules
+**/dist
+**/target
+**/.turbo
+**/.cache
+architecture
+agents
+miscellaneous
+project-specification
+project-specifications
+README.md
+*.log

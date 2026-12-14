@@ -10,6 +10,7 @@ MongoDB schema setup, historical telemetry seeding, and live MQTT simulation.
 - [setup-local.sh](#setup-localsh)
 - [Sensor catalogue](#sensor-catalogue)
 - [Environment overrides](#environment-overrides)
+- [Container execution](#container-execution)
 
 ## Install
 
@@ -40,7 +41,7 @@ The shell bootstrap is idempotent. It:
 1. Starts `docker/docker-compose.yml` in detached mode.
 2. Confirms the MongoDB and Mosquitto containers exist.
 3. Waits up to 30 seconds for each MongoDB health check.
-4. Copies `init-replica.js` into `iothings-mongo1`.
+4. Copies `init-replica.js` into the Compose-managed `mongo1` container.
 5. Resolves the current MongoDB bridge addresses and supplies them to the
    initializer.
 6. Retries transient replica-election failures.
@@ -92,6 +93,20 @@ HISTORY_COUNT=10000 bun run seed:history
 SIMULATOR_INTERVAL_MS=500 bun run simulate
 HOME_ID=home_test_02 bun run seed:history
 ```
+
+## Container execution
+
+The `scripts/Dockerfile` packages the simulator and history seeder with the
+locked Bun dependencies. The root Compose stack runs both automatically:
+
+```bash
+docker compose up -d --build simulation history-seeder
+```
+
+The simulation container stays running and publishes to `mosquitto:1883`.
+The history seeder exits with status 0 after inserting `HISTORY_COUNT` records.
+Both use `home_bham_01` by default and can be overridden through Compose
+environment variables.
 
 The simulator handles `SIGINT` and `SIGTERM` and closes its MQTT connection
 cleanly. Stop it with `Ctrl+C` when the dashboard has enough live data.

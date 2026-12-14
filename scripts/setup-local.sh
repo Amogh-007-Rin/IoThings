@@ -12,16 +12,23 @@ trap on_error ERR
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 compose_file="$project_root/docker/docker-compose.yml"
 
+container_id() {
+  local service="$1"
+  docker compose -f "$compose_file" ps -q "$service" | tr -d '[:space:]'
+}
+
 docker compose -f "$compose_file" up -d
 
-for container in iothings-mongo1 iothings-mongo2 iothings-mongo3 iothings-mosquitto; do
-  if ! docker inspect "$container" >/dev/null 2>&1; then
-    echo "[IoThings bootstrap] expected container $container was not created." >&2
+for service in mongo1 mongo2 mongo3 mosquitto; do
+  container="$(container_id "$service")"
+  if [[ -z "$container" ]] || ! docker inspect "$container" >/dev/null 2>&1; then
+    echo "[IoThings bootstrap] expected container for service $service was not created." >&2
     exit 1
   fi
 done
 
-for container in iothings-mongo1 iothings-mongo2 iothings-mongo3; do
+for service in mongo1 mongo2 mongo3; do
+  container="$(container_id "$service")"
   ready=false
   for attempt in {1..30}; do
     health="$(docker inspect --format '{{.State.Health.Status}}' "$container" 2>/dev/null || true)"
@@ -38,16 +45,21 @@ for container in iothings-mongo1 iothings-mongo2 iothings-mongo3; do
   fi
 done
 
-if ! docker inspect --format '{{.State.Running}}' iothings-mosquitto | grep -qx true; then
+mosquitto_container="$(container_id mosquitto)"
+if ! docker inspect --format '{{.State.Running}}' "$mosquitto_container" | grep -qx true; then
   echo "[IoThings bootstrap] iothings-mosquitto is not running." >&2
   exit 1
 fi
 
-docker cp "$project_root/scripts/init-replica.js" iothings-mongo1:/tmp/init-replica.js
+mongo1_container="$(container_id mongo1)"
+mongo2_container="$(container_id mongo2)"
+mongo3_container="$(container_id mongo3)"
 
-mongo1_ip="$(docker inspect iothings-mongo1 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
-mongo2_ip="$(docker inspect iothings-mongo2 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
-mongo3_ip="$(docker inspect iothings-mongo3 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
+docker cp "$project_root/scripts/init-replica.js" "$mongo1_container:/tmp/init-replica.js"
+
+mongo1_ip="$(docker inspect "$mongo1_container" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
+mongo2_ip="$(docker inspect "$mongo2_container" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
+mongo3_ip="$(docker inspect "$mongo3_container" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
 if [[ -z "$mongo1_ip" || -z "$mongo2_ip" || -z "$mongo3_ip" ]]; then
   echo "[IoThings bootstrap] unable to resolve MongoDB container IPs." >&2
   exit 1
@@ -56,7 +68,7 @@ replica_hosts="$mongo1_ip:27017,$mongo2_ip:27018,$mongo3_ip:27019"
 
 initialized=false
 for attempt in {1..5}; do
-  if docker exec -e "REPLICA_HOSTS=$replica_hosts" iothings-mongo1 \
+  if docker exec -e "REPLICA_HOSTS=$replica_hosts" "$mongo1_container" \
     mongosh --quiet --port 27017 /tmp/init-replica.js; then
     initialized=true
     break

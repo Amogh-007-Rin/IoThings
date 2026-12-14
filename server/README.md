@@ -10,6 +10,7 @@ Swagger documentation, and a WebSocket channel for live dashboard updates.
 - [Module layout](#module-layout)
 - [Configuration](#configuration)
 - [Running the server](#running-the-server)
+- [Container runtime](#container-runtime)
 - [REST API](#rest-api)
 - [MQTT and WebSocket contract](#mqtt-and-websocket-contract)
 - [Data model and retention](#data-model-and-retention)
@@ -92,6 +93,20 @@ bun run typecheck # TypeScript validation
 The server loads `server/.env` regardless of the directory from which the
 command is launched. It starts only after MongoDB is reachable and prints the
 HTTP and Swagger URLs when ready.
+
+## Container runtime
+
+The production API image is defined in `server/Dockerfile`. It installs the
+locked production dependencies with Bun, copies the server source, and listens
+on port `3001`:
+
+```bash
+docker compose up -d --build server
+```
+
+Inside the full Compose stack, the API uses `mongo1`, `mongo2`, `mongo3`, and
+`mosquitto` as service-DNS names. These values are supplied by the root Compose
+file; host development continues to use `localhost` endpoints.
 
 ## REST API
 

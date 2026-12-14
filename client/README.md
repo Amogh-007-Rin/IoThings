@@ -11,6 +11,7 @@ desktop shell use the same application code.
 - [Routes](#routes)
 - [Data flow](#data-flow)
 - [Development commands](#development-commands)
+- [Container runtime](#container-runtime)
 - [Desktop builds](#desktop-builds)
 - [Conventions](#conventions)
 
@@ -84,6 +85,20 @@ bun run lint # ESLint
 bun run format # Apply Prettier formatting
 bun run format:check # Check formatting without changing files
 ```
+
+## Container runtime
+
+The production web image is built with `client/Dockerfile`. It compiles the
+Vite application in Bun and serves the generated `dist/` directory from Nginx:
+
+```bash
+docker compose up -d --build client
+```
+
+`VITE_API_URL` is a build argument because Vite embeds public environment values
+in the browser bundle. For the default local stack, the browser-facing value is
+`http://localhost:3001`, even though the client container reaches other
+services through the Compose network.
 
 ## Desktop builds
 

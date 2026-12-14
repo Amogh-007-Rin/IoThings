@@ -12,6 +12,7 @@ shell.
 - [Architecture](#architecture)
 - [Prerequisites](#prerequisites)
 - [Quick start](#quick-start)
+- [Full Docker stack](#full-docker-stack)
 - [Dashboard pages](#dashboard-pages)
 - [API summary](#api-summary)
 - [Quality and security](#quality-and-security)
@@ -131,6 +132,41 @@ For the complete local sequence, use:
 ```
 
 The final simulator process is intentionally long-running.
+
+## Full Docker stack
+
+The root Compose file starts the complete application, including infrastructure,
+API, web client, history seeding, and live simulation:
+
+```bash
+docker compose up -d --build
+```
+
+Once startup completes, use these URLs:
+
+| URL                             | Service                          |
+| ------------------------------- | -------------------------------- |
+| `http://localhost:8080`         | React client served by Nginx     |
+| `http://localhost:3001`         | Elysia API                       |
+| `http://localhost:3001/swagger` | API documentation                |
+| `http://localhost:8081`         | Mongo Express (`admin` / `pass`) |
+
+The one-shot `application-init` service waits for healthy MongoDB members,
+initialises the replica set, creates indexes, and seeds the example home and
+devices. The one-shot `history-seeder` then inserts the default 2,000 historical
+records. Both are expected to show `Exited (0)` after completing successfully;
+the API, client, and `simulation` services remain running.
+
+Useful lifecycle commands:
+
+```bash
+docker compose ps
+docker compose logs -f server simulation
+docker compose down
+```
+
+Use `docker compose down -v` only when you intentionally want to remove local
+MongoDB and Mosquitto volumes.
 
 ## Dashboard pages
 

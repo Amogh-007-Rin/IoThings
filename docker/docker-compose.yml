@@ -1,7 +1,6 @@
 services:
     mongo1:
         image: mongo:8.0
-        container_name: iothings-mongo1
         command:
             ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
         ports:
@@ -23,7 +22,6 @@ services:
 
     mongo2:
         image: mongo:8.0
-        container_name: iothings-mongo2
         command:
             ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27018"]
         ports:
@@ -45,7 +43,6 @@ services:
 
     mongo3:
         image: mongo:8.0
-        container_name: iothings-mongo3
         command:
             ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27019"]
         ports:
@@ -67,7 +64,6 @@ services:
 
     mosquitto:
         image: eclipse-mosquitto:2.0
-        container_name: iothings-mosquitto
         ports: ["1883:1883"]
         volumes:
             - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
@@ -76,7 +72,6 @@ services:
 
     mongo-express:
         image: mongo-express:latest
-        container_name: mongo-db-gui
         restart: unless-stopped
         ports:
             - "8081:8081"
