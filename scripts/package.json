@@ -5,6 +5,7 @@
     "scripts": {
         "simulate": "bun run iot-simulator.ts",
         "seed:history": "bun run seed-history.ts",
+        "db:status": "bun run db-status.ts",
         "initialize-containers": "./setup-local.sh",
         "setup-everything": "bun run initialize-containers && bun run seed:history && bun run simulate"
     },

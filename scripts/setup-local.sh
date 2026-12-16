@@ -55,8 +55,6 @@ mongo1_container="$(container_id mongo1)"
 mongo2_container="$(container_id mongo2)"
 mongo3_container="$(container_id mongo3)"
 
-docker cp "$project_root/scripts/init-replica.js" "$mongo1_container:/tmp/init-replica.js"
-
 mongo1_ip="$(docker inspect "$mongo1_container" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
 mongo2_ip="$(docker inspect "$mongo2_container" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
 mongo3_ip="$(docker inspect "$mongo3_container" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' | tr -d '[:space:]')"
@@ -68,8 +66,9 @@ replica_hosts="$mongo1_ip:27017,$mongo2_ip:27018,$mongo3_ip:27019"
 
 initialized=false
 for attempt in {1..5}; do
-  if docker exec -e "REPLICA_HOSTS=$replica_hosts" "$mongo1_container" \
-    mongosh --quiet --port 27017 /tmp/init-replica.js; then
+  if MONGO_URL="mongodb://127.0.0.1:27017/iothings_db?directConnection=true" \
+    REPLICA_HOSTS="$replica_hosts" \
+    bun run "$project_root/scripts/init-replica.js"; then
     initialized=true
     break
   fi

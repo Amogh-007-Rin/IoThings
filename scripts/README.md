@@ -24,6 +24,7 @@ bun install
 | Command                         | Description                                            |
 | ------------------------------- | ------------------------------------------------------ |
 | `bun run initialize-containers` | Run `setup-local.sh`                                   |
+| `bun run db:status`             | Print replica health and run the failover test          |
 | `bun run seed:history`          | Insert synthetic telemetry across seven days           |
 | `bun run simulate`              | Publish live telemetry approximately every two seconds |
 | `bun run setup-everything`      | Bootstrap, seed history, then start the simulator      |
@@ -41,15 +42,39 @@ The shell bootstrap is idempotent. It:
 1. Starts `docker/docker-compose.yml` in detached mode.
 2. Confirms the MongoDB and Mosquitto containers exist.
 3. Waits up to 30 seconds for each MongoDB health check.
-4. Copies `init-replica.js` into the Compose-managed `mongo1` container.
-5. Resolves the current MongoDB bridge addresses and supplies them to the
+4. Resolves the current MongoDB bridge addresses and supplies them to the
    initializer.
-6. Retries transient replica-election failures.
-7. Prints a useful Docker inspection command on fatal errors.
+5. Runs the Bun MongoDB initializer and retries transient replica-election
+   failures.
+6. Prints a useful Docker inspection command on fatal errors.
 
 The initializer creates the `iothings_db` collections, indexes, example home,
 and eleven example devices. It also repairs stale replica-set addresses left by
 older configurations that advertised Docker bridge IPs.
+
+## Replica diagnostics and failover
+
+Run the diagnostics from the repository root:
+
+```bash
+bun run scripts/db-status.ts
+```
+
+The command prints the equivalent of MongoDB shell `rs.status()` for every
+member, including its address, state, health, uptime, and current primary. By
+default it then performs a controlled failover test: the current primary is
+asked to step down, the script waits for a different primary to be elected,
+and it verifies that all members are healthy afterward.
+
+To inspect health without changing replica-set leadership, use:
+
+```bash
+bun run scripts/db-status.ts --status-only
+```
+
+The failover duration defaults to 10 seconds and can be changed for local
+testing with `FAILOVER_STEPDOWN_SECONDS`. Set `FAILOVER_TEST=false` to skip
+the failover test when invoking the script through another tool.
 
 ## Sensor catalogue
 

@@ -89,25 +89,18 @@ services:
         networks: [iothings_net]
 
     replica-init:
-        image: mongo:8.0
+        build:
+            context: ..
+            dockerfile: scripts/Dockerfile
         profiles: ["bootstrap"]
         depends_on:
             mongo1: { condition: service_healthy }
             mongo2: { condition: service_healthy }
             mongo3: { condition: service_healthy }
-        extra_hosts:
-            - "host.docker.internal:host-gateway"
-        volumes:
-            - ../scripts/init-replica.js:/scripts/init-replica.js:ro
-        entrypoint: ["mongosh"]
-        command:
-            [
-                "--host",
-                "host.docker.internal",
-                "--port",
-                "27017",
-                "/scripts/init-replica.js",
-            ]
+        environment:
+            MONGO_URL: mongodb://mongo1:27017/iothings_db?directConnection=true
+            REPLICA_HOSTS: mongo1:27017,mongo2:27018,mongo3:27019
+        command: ["bun", "run", "init-replica.js"]
         networks: [iothings_net]
 
 volumes:
