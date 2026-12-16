@@ -71,7 +71,7 @@ services:
         networks: [iothings_net]
 
     mongo-express:
-        image: mongo-express:latest
+        image: mongo-express:1.0.2-20-alpine3.19
         restart: unless-stopped
         ports:
             - "8081:8081"
@@ -87,6 +87,18 @@ services:
             mongo3:
                 condition: service_healthy
         networks: [iothings_net]
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "node",
+                    "-e",
+                    "fetch('http://127.0.0.1:8081').then((response) => { if (response.status >= 500) process.exit(1) }).catch(() => process.exit(1))",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 10s
 
     replica-init:
         build:

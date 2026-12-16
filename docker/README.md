@@ -22,7 +22,7 @@ independently.
 | `mongo2`        | `mongo:8.0`             | `27018`   | Replica member             |
 | `mongo3`        | `mongo:8.0`             | `27019`   | Replica member             |
 | `mosquitto`     | `eclipse-mosquitto:2.0` | `1883`    | MQTT broker                |
-| `mongo-express` | `mongo-express:latest`  | `8081`    | Optional database browser  |
+| `mongo-express` | `mongo-express:1.0.2-20-alpine3.19` | `8081` | Optional database browser |
 | `replica-init`  | `mongo:8.0`             | —         | Optional bootstrap profile |
 
 MongoDB data is stored in named volumes `mongo1_data`, `mongo2_data`, and
